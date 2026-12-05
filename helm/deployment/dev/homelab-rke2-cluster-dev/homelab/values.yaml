@@ -41,3 +41,12 @@ homelab-frontend:
       title: Forgejo
       url: https://git.joakimia.dev
       enabled: true
+  adminLinks:
+    proxmox:
+      title: Proxmox VE
+      url: https://homelab-server-0.tailb93eeb.ts.net:8006
+      enabled: true
+      how:
+        - Connect this device to the tailnet with the Tailscale app.
+        - Open the button above. Proxmox uses its own self-signed certificate, so the browser warns once.
+        - Log in with your Proxmox user (realm Linux PAM). From a terminal, ssh homelab works too.

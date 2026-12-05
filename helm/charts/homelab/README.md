@@ -49,6 +49,7 @@ helm uninstall homepage --namespace hlab-frontend-apps
 | `homelab-frontend.filesConfigMap` | `homepage-static-assets` | ConfigMap made from `static-assets/`. |
 | `homelab-frontend.siteName` | `joakimia homelab` | Name in the start page's title, header, and footer. The page is public. |
 | `homelab-frontend.links.<id>` | the UIs in both profiles; `longhorn` off | `title`, `url`, `enabled` of each link on the start page; a profile overrides fields by key or adds links. |
+| `homelab-frontend.adminLinks.<id>` | `{}`; Proxmox in the RKE2 profile | `title`, `url`, `enabled`, and `how` (steps) for admin UIs outside the cluster, reached over Tailscale; shown in their own Admin section. `tests/check.sh charts` does not require an Ingress for them. |
 | `homelab-frontend.ingress.catchAll` | `true` | `http://<node-ip>:8080/` opens the homepage too; off with `ingress.auth`. |
 | `homelab-periodic-cleanup.enabled` | `true` | Install the cleanup CronJob. |
 | `homelab-periodic-cleanup.scriptConfigMap` | `periodic-cleanup-script` | ConfigMap made from `scripts/periodic-cleanup.sh`. |
