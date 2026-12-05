@@ -1,0 +1,3 @@
+# expect: missing property 'FORGEJO_INSTANCE_URL'
+defaultEnv:
+  FORGEJO_INSTANCE_URL: null

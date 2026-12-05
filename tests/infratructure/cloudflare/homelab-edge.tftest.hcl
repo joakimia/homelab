@@ -76,6 +76,14 @@ run "logs_in_everyone_except_public_hosts" {
     condition     = length(cloudflare_zero_trust_access_policy.owner.include) == 2 && cloudflare_zero_trust_access_policy.owner.decision == "allow"
     error_message = "Each address in access_emails gets its own allow rule."
   }
+  assert {
+    condition     = [for policy in cloudflare_zero_trust_access_application.homelab.policies : policy.id] == [cloudflare_zero_trust_access_policy.owner.id, cloudflare_zero_trust_access_policy.probe.id]
+    error_message = "The wildcard application allows the owner first, then the probe service token."
+  }
+  assert {
+    condition     = cloudflare_zero_trust_access_policy.probe.decision == "non_identity" && one([for rule in cloudflare_zero_trust_access_policy.probe.include : rule.service_token.token_id]) == cloudflare_zero_trust_access_service_token.probe.id
+    error_message = "The probe service token passes Access without a login (non_identity)."
+  }
 }
 
 run "bare_domain_is_optional" {

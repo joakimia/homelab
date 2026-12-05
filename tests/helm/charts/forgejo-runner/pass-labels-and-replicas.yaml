@@ -1,0 +1,11 @@
+# Two runners with other labels and capacity.
+# expect: replicas: 2
+# expect: capacity: 2
+# expect: - self-hosted:host
+# expect: - ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+replicaCount: 2
+runner:
+  capacity: 2
+  labels:
+    - ubuntu-24.04:docker://ghcr.io/catthehacker/ubuntu:act-24.04
+    - self-hosted:host

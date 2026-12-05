@@ -8,5 +8,8 @@ dependencies:
 - name: homelab-shared-pvc
   repository: file://../homelab-shared-pvc
   version: 0.1.0
-digest: sha256:08170aa6ddc6b74819c69362d1380b42f89048e08dcec051f08dd110e3d95987
-generated: "2026-10-14T23:04:30.372855+02:00"
+- name: homelab-background-worker-app
+  repository: file://../homelab-background-worker-app
+  version: 0.1.0
+digest: sha256:79d49e184591d5ead6c05a094bf5c404f8a74aea0f5285c9c57494de25c2cdc0
+generated: "2026-12-05T16:30:45.414106+01:00"

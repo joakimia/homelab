@@ -1,0 +1,9 @@
+apiVersion: v2
+name: forgejo-runner
+description: Forgejo Actions runners with a Docker-in-Docker sidecar for the jobs.
+
+type: application
+
+version: 0.1.0
+
+appVersion: 13.3.0

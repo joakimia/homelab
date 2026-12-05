@@ -26,3 +26,8 @@ dependencies:
     version: 0.1.0
     repository: file://../homelab-shared-pvc
     condition: homelab-shared-pvc.enabled
+  - name: homelab-background-worker-app
+    alias: homelab-discord-bot
+    version: 0.1.0
+    repository: file://../homelab-background-worker-app
+    condition: homelab-discord-bot.enabled

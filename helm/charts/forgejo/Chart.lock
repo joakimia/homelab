@@ -1,0 +1,6 @@
+dependencies:
+- name: forgejo
+  repository: oci://code.forgejo.org/forgejo-helm
+  version: 17.3.3
+digest: sha256:eb5d6fff754e4d031d9d5de063128527903b29172cc07e1aa1c0027ca486ae20
+generated: "2026-12-05T16:23:13.423804+01:00"

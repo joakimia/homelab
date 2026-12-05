@@ -1,0 +1,106 @@
+namespace: hlab-ai
+
+name: homelab-llm
+
+# Inference server. Both serve the OpenAI API under /v1 and /health on the same port.
+#   llama-cpp: llama.cpp server; runs on CPU, GGUF models, small quantized models fit in RAM.
+#   vllm:      vLLM; needs an NVIDIA GPU (gpu.count), full-precision or AWQ/FP8 weights.
+# Change image with it: ghcr.io/ggml-org/llama.cpp (tag server-<release>, server-cuda-<release>
+# for a GPU) or vllm/vllm-openai.
+engine: llama-cpp
+
+image:
+  repository: ghcr.io/ggml-org/llama.cpp
+  tag: server-v1.1.1
+  pullPolicy: IfNotPresent
+
+# One pod per model copy; each holds the whole model in memory.
+replicaCount: 1
+
+# Size to the model: a 4-bit 8B model needs about 6Gi on CPU.
+resources:
+  requests:
+    cpu: 2
+    memory: 8Gi
+  limits:
+    memory: 16Gi
+
+# GPUs per pod (nvidia.com/gpu); needs the NVIDIA GPU Operator or device plugin on the node.
+gpu:
+  count: 0
+  # RuntimeClass the GPU Operator creates (nvidia); empty uses the node's default runtime.
+  runtimeClassName: ""
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+# fsGroup makes the model volume writable for the non-root user.
+podSecurityContext:
+  fsGroup: 65534
+
+# The first start downloads the model into the volume, so the startup probe allows an hour.
+probes:
+  startup:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 10
+    failureThreshold: 360
+  readiness:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 10
+  liveness:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 30
+    timeoutSeconds: 5
+
+# Cluster-internal only: no Ingress, never published through the Cloudflare Tunnel. Clients use
+# http://<name>.<namespace>.svc.cluster.local:<port>/v1.
+service:
+  port: 8080
+
+model:
+  # llama-cpp: Hugging Face repo of a GGUF model, with an optional :<quant>
+  # (Qwen/Qwen3-8B-GGUF:Q4_K_M). vllm: a repo id (Qwen/Qwen3-8B).
+  id: ""  # required
+  # The "model" name clients send; empty uses id.
+  servedName: ""
+  # Context window in tokens; memory use grows with it.
+  contextSize: 8192
+
+# Model cache (HF_HOME, LLAMA_CACHE) on the StatefulSet claim, kept on uninstall so a
+# reinstall does not download again.
+storage:
+  storageClassName: homelab-pvc-storage
+  size: 50Gi
+
+# /dev/shm in RAM; vLLM (PyTorch) needs more than the container default of 64Mi.
+shmSize: 2Gi
+
+# More engine flags, appended after the ones the chart sets.
+extraArgs: []
+
+defaultEnv:
+  HOME: /tmp
+  HF_HOME: /models/huggingface
+  LLAMA_CACHE: /models/llama.cpp
+
+env: {} # Override defaultEnv or add additional environment variables as needed
+
+defaultSecrets: {}
+
+# Gated models need a Hugging Face token, for example:
+#   huggingface: {name: huggingface-token, env: {HF_TOKEN: token}}
+secrets: {} # Override defaultSecrets or add additional secrets as needed

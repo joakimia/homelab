@@ -1,0 +1,16 @@
+{{- $files := .Files.Glob "alerts/*.yaml" -}}
+{{- if not $files }}
+{{- fail "alerts/*.yaml is missing from the chart" -}}
+{{- end }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-alerts
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: prometheus
+spec:
+  groups:
+    {{- range $path, $_ := $files }}
+    {{- $.Files.Get $path | nindent 4 }}
+    {{- end }}

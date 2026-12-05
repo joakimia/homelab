@@ -7,6 +7,26 @@
 {{- $_ := required "homelab-periodic-cleanup.namespace is required" $cleanup.namespace -}}
 {{- $_ := required "homelab-periodic-cleanup.scriptConfigMap is required" $cleanup.scriptConfigMap -}}
 {{- end }}
+{{- $bot := required "homelab-discord-bot settings are required" (index .Values "homelab-discord-bot") -}}
+{{- if $bot.enabled -}}
+{{- $_ := required "homelab-discord-bot.namespace is required" $bot.namespace -}}
+{{- $_ := required "homelab-discord-bot.config settings are required" $bot.config -}}
+{{- $_ := required "homelab-discord-bot.config.configMap is required" $bot.config.configMap -}}
+{{- $_ := required "homelab-discord-bot.discord settings are required" $bot.discord -}}
+{{- if not $bot.discord.allowedUserIds -}}
+{{- fail "homelab-discord-bot.discord.allowedUserIds needs at least one Discord user ID: with none, llmcord answers everyone" -}}
+{{- end -}}
+{{- range $key := list "allowedUserIds" "adminUserIds" "allowedChannelIds" -}}
+{{- range $id := get $bot.discord $key -}}
+{{- if not (and (kindIs "string" $id) (regexMatch "^[0-9]+$" $id)) -}}
+{{- fail (printf "homelab-discord-bot.discord.%s: quote each Discord ID (\"123...\"); YAML reads long numbers as floats and rounds them" $key) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- $_ := required "homelab-discord-bot.llm settings are required" $bot.llm -}}
+{{- $_ := required "homelab-discord-bot.llm.baseUrl is required" $bot.llm.baseUrl -}}
+{{- $_ := required "homelab-discord-bot.llm.model is required" $bot.llm.model -}}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -36,4 +56,17 @@ metadata:
 data:
   run.sh: |
     {{- .Files.Get "scripts/periodic-cleanup.sh" | nindent 4 }}
+{{- end }}
+{{- if $bot.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $bot.config.configMap }}
+  namespace: {{ $bot.namespace }}
+  labels:
+    app.kubernetes.io/name: {{ $bot.name }}
+data:
+  config.yaml: |
+    {{- tpl (.Files.Get "config/discord-bot.yaml") . | nindent 4 }}
 {{- end }}

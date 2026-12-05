@@ -1,0 +1,4 @@
+# The data sources point at the prometheus chart's Services (kube-prometheus-stack names).
+# expect: url: http://prometheus-prometheus:9090
+# expect: url: http://prometheus-alertmanager:9093
+# expect: handleGrafanaManagedAlerts: false

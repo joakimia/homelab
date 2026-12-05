@@ -1,6 +1,6 @@
 # Grafana chart
 
-Installs [Grafana](https://grafana.com/docs/grafana/latest/) in `hlab-observability` at `https://grafana.homelab.com:8443/`, with Prometheus, Loki, and Tempo provisioned as data sources. It wraps the upstream chart from `grafana-community` (the `grafana/grafana` chart is deprecated), pinned in `Chart.yaml` and `Chart.lock`. The Ingress is this chart's own template, so it follows the homelab `ingress.tls` and `ingress.auth` values.
+Installs [Grafana](https://grafana.com/docs/grafana/latest/) in `hlab-observability` at `https://grafana.homelab.com:8443/`, with Prometheus, Alertmanager, Loki, and Tempo provisioned as data sources. It wraps the upstream chart from `grafana-community` (the `grafana/grafana` chart is deprecated), pinned in `Chart.yaml` and `Chart.lock`. The Ingress is this chart's own template, so it follows the homelab `ingress.tls` and `ingress.auth` values.
 
 Grafana runs as a StatefulSet: its SQLite database (users, dashboards made in the UI) is on a `homelab-pvc-storage` claim that is kept on uninstall.
 
@@ -41,7 +41,7 @@ The chart fails to render if `auth.proxy` is on without `ingress.auth` (anyone c
 | `grafana.admin.existingSecret` | `grafana-admin` | Admin login from `scripts/install.sh`. |
 | `grafana.persistence` | StatefulSet, 1Gi, `homelab-pvc-storage` | Grafana database. |
 | `grafana."grafana.ini"."auth.proxy"` | off, `Remote-User` | Login from Authelia headers. |
-| `grafana.datasources` | Prometheus (default), Loki, Tempo | Provisioned data sources; Tempo links traces to Loki logs. |
+| `grafana.datasources` | Prometheus (default), Alertmanager, Loki, Tempo | Provisioned data sources; Alertmanager shows firing alerts and silences under Alerting; Tempo links traces to Loki logs. |
 | `grafana.dashboardsConfigMaps.homelab` | `grafana-dashboards` | ConfigMap made from `dashboards/`; the provider in `dashboardProviders` reads it. |
 | `grafana.resources` | 50m/128Mi, limit 512Mi | Small requests for one node. |
 

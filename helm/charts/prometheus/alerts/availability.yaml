@@ -1,0 +1,39 @@
+# Something is down for 30 minutes: critical, so Alertmanager emails it (notifications.severities).
+# The default rules (KubePodCrashLooping, KubeDeploymentReplicasMismatch, TargetDown, ...) warn
+# earlier and are only shown in Alertmanager and Grafana.
+- name: homelab-availability
+  rules:
+    - alert: HomelabDeploymentDown
+      expr: |
+        (kube_deployment_status_replicas_available == 0)
+          and on (namespace, deployment) (kube_deployment_spec_replicas > 0)
+      for: 30m
+      labels:
+        severity: critical
+      annotations:
+        summary: 'Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has had no available pod for 30 minutes'
+    - alert: HomelabStatefulSetDown
+      expr: |
+        (kube_statefulset_status_replicas_ready == 0)
+          and on (namespace, statefulset) (kube_statefulset_replicas > 0)
+      for: 30m
+      labels:
+        severity: critical
+      annotations:
+        summary: 'StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} has had no ready pod for 30 minutes'
+    - alert: HomelabDaemonSetDown
+      expr: |
+        (kube_daemonset_status_number_available == 0)
+          and on (namespace, daemonset) (kube_daemonset_status_desired_number_scheduled > 0)
+      for: 30m
+      labels:
+        severity: critical
+      annotations:
+        summary: 'DaemonSet {{ $labels.namespace }}/{{ $labels.daemonset }} has had no available pod for 30 minutes'
+    - alert: HomelabNodeDown
+      expr: kube_node_status_condition{condition="Ready", status="true"} == 0
+      for: 30m
+      labels:
+        severity: critical
+      annotations:
+        summary: 'Node {{ $labels.node }} has not been Ready for 30 minutes'

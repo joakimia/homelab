@@ -1,0 +1,23 @@
+# The bot on: llmcord config from config/discord-bot.yaml, the token from the discord-bot Secret,
+# pointed at homelab-llm. IDs stay exact integers in the rendered config.
+# expect: name: discord-bot-config
+# expect: allowed_ids: [123456789012345678]
+# expect: admin_ids: [123456789012345678]
+# expect: base_url: http://homelab-llm.hlab-ai.svc.cluster.local:8080/v1
+# expect: homelab-llm/qwen3-8b:
+# expect: bot_token_env: DISCORD_BOT_TOKEN
+# expect: name: DISCORD_BOT_TOKEN
+# expect: name: discord-bot
+# expect: - /app/llmcord.py
+# expect: workingDir: /config
+# expect: namespace: hlab-backend-background-worker-apps
+homelab-discord-bot:
+  enabled: true
+  image:
+    repository: forgejo.example/homelab/llmcord
+    tag: v1
+  discord:
+    allowedUserIds: ["123456789012345678"]
+    adminUserIds: ["123456789012345678"]
+  llm:
+    model: qwen3-8b

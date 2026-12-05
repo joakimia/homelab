@@ -1,0 +1,43 @@
+# promtool unit tests for helm/charts/prometheus/alerts/ (tests/check.sh alerts). A workload or
+# node that is down fires its critical alert after 30 minutes, not before.
+rule_files:
+  - rules.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: kube_deployment_status_replicas_available{namespace="hlab-frontend-apps", deployment="homepage"}
+        values: 0x40
+      - series: kube_deployment_spec_replicas{namespace="hlab-frontend-apps", deployment="homepage"}
+        values: 1x40
+      - series: kube_deployment_status_replicas_available{namespace="hlab-gitops", deployment="scaled-down"}
+        values: 0x40
+      - series: kube_deployment_spec_replicas{namespace="hlab-gitops", deployment="scaled-down"}
+        values: 0x40
+      - series: kube_node_status_condition{node="homelab-k8s-node-wk0", condition="Ready", status="true"}
+        values: 0x40
+    alert_rule_test:
+      - eval_time: 29m
+        alertname: HomelabDeploymentDown
+        exp_alerts: []
+      - eval_time: 31m
+        alertname: HomelabDeploymentDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              namespace: hlab-frontend-apps
+              deployment: homepage
+            exp_annotations:
+              summary: Deployment hlab-frontend-apps/homepage has had no available pod for 30 minutes
+      - eval_time: 31m
+        alertname: HomelabNodeDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              node: homelab-k8s-node-wk0
+              condition: Ready
+              status: "true"
+            exp_annotations:
+              summary: Node homelab-k8s-node-wk0 has not been Ready for 30 minutes

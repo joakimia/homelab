@@ -1,0 +1,4 @@
+# expect: /networkPolicies/forgejo': missing property 'podSelector'
+networkPolicies:
+  forgejo:
+    podSelector: null

@@ -7,61 +7,152 @@ ingress:
     enabled: true
     clusterIssuer: homelab-ca
   # Login through Authelia (Traefik ForwardAuth); the route is then HTTPS only. Without it, the
-  # UI is open to everyone who can reach Traefik: prometheus has no login of its own.
+  # UI is open to everyone who can reach Traefik: Prometheus has no login of its own.
   auth:
     enabled: false
     middleware: authelia@file
-  # The server Service (prometheus.fullnameOverride + "-server").
+  # The Prometheus Service (kube-prometheus-stack.fullnameOverride + "-prometheus").
   backend:
-    service: prometheus-server
-    port: 80
+    service: prometheus-prometheus
+    port: 9090
+
+# Alertmanager configuration, rendered by templates/secret.yaml (Alertmanager reads it from a
+# Secret; it holds no credentials). Off: alerts show in Alertmanager and Grafana, nothing is sent.
+notifications:
+  enabled: false
+  # The homelab-monitor Cloudflare Worker (infratructure/cloudflare): it emails alerts posted to
+  # <url>/alertmanager and warns when the Watchdog heartbeat to <url>/heartbeat stops.
+  url: ""  # required when enabled
+  # Alerts with these severities are emailed. Rules wait their own "for" before firing; the
+  # homelab's "down" rules wait 30 minutes.
+  severities: [critical]
+  # How often the always-firing Watchdog alert is sent as a heartbeat.
+  heartbeatInterval: 10m
+  # Bearer token for the Worker, created by scripts/install.sh. It must be listed in
+  # kube-prometheus-stack.alertmanager.alertmanagerSpec.secrets so Alertmanager mounts it.
+  tokenSecret:
+    name: alertmanager-webhook
+    key: token
 
 # Upstream chart values go under the dependency name.
-prometheus:
-  # Server Service: prometheus-server, port 80 (Grafana and Alloy use it).
+kube-prometheus-stack:
+  # Services: prometheus-prometheus (9090), prometheus-alertmanager (9093).
   fullnameOverride: prometheus
-  server:
-    # A StatefulSet keeps its data claim when the release is uninstalled.
-    statefulSet:
-      enabled: true
-    # Alloy sends OTLP metrics to /api/v1/otlp.
-    extraFlags:
-      - web.enable-lifecycle
-      - web.enable-otlp-receiver
-    # Short retention for a small node; whichever limit is hit first applies.
-    retention: 3d
-    retentionSize: 3GB
-    persistentVolume:
-      size: 4Gi
-      storageClass: homelab-pvc-storage
+  cleanPrometheusOperatorObjectNames: true
+
+  # Rules from the kubernetes-mixin, node-mixin, and the Prometheus/Alertmanager projects. The
+  # control-plane components below are off, and with them their rules: RKE2 and MicroK8s do not
+  # expose etcd, the scheduler, the controller manager, or kube-proxy to Prometheus by default.
+  defaultRules:
+    create: true
+    rules:
+      windows: false
+  kubeEtcd:
+    enabled: false
+  kubeScheduler:
+    enabled: false
+  kubeControllerManager:
+    enabled: false
+  kubeProxy:
+    enabled: false
+  windowsMonitoring:
+    enabled: false
+
+  # This homelab runs its own grafana chart.
+  grafana:
+    enabled: false
+
+  prometheusOperator:
+    # No admission webhooks: the API server would have to reach the operator through the
+    # observability namespace's NetworkPolicies, and their certificates need a hook Job.
+    admissionWebhooks:
+      enabled: false
+    tls:
+      enabled: false
     resources:
       requests:
-        cpu: 100m
-        memory: 256Mi
+        cpu: 20m
+        memory: 64Mi
       limits:
-        memory: 1Gi
-    containerSecurityContext:
-      allowPrivilegeEscalation: false
-      capabilities:
-        drop: [ALL]
-      readOnlyRootFilesystem: true
-      seccompProfile:
-        type: RuntimeDefault
-  configmapReload:
-    prometheus:
+        memory: 256Mi
+
+  prometheus:
+    prometheusSpec:
+      # Pick up PrometheusRules, ServiceMonitors, PodMonitors, and Probes from every chart, not
+      # only those labeled with this release.
+      ruleSelectorNilUsesHelmValues: false
+      serviceMonitorSelectorNilUsesHelmValues: false
+      podMonitorSelectorNilUsesHelmValues: false
+      probeSelectorNilUsesHelmValues: false
+      scrapeConfigSelectorNilUsesHelmValues: false
+      # Alloy sends OTLP metrics to /api/v1/otlp.
+      enableOTLPReceiver: true
+      # Short retention for a small node; whichever limit is hit first applies.
+      retention: 3d
+      retentionSize: 3GB
+      storageSpec:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: homelab-pvc-storage
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 4Gi
       resources:
         requests:
-          cpu: 5m
-          memory: 16Mi
+          cpu: 100m
+          memory: 384Mi
         limits:
-          memory: 64Mi
-      containerSecurityContext:
-        allowPrivilegeEscalation: false
-        capabilities:
-          drop: [ALL]
-        readOnlyRootFilesystem: true
-        seccompProfile:
-          type: RuntimeDefault
+          memory: 1536Mi
+      # Pods annotated prometheus.io/scrape: "true" (Traefik, apps without a ServiceMonitor).
+      additionalScrapeConfigs:
+        - job_name: kubernetes-pods
+          kubernetes_sd_configs:
+            - role: pod
+          relabel_configs:
+            - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+              action: keep
+              regex: "true"
+            - source_labels: [__meta_kubernetes_pod_phase]
+              action: drop
+              regex: Pending|Succeeded|Failed
+            - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+              action: replace
+              target_label: __metrics_path__
+              regex: (.+)
+            - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+              action: replace
+              regex: ([^:]+)(?::\d+)?;(\d+)
+              replacement: $1:$2
+              target_label: __address__
+            - action: labelmap
+              regex: __meta_kubernetes_pod_label_(.+)
+            - source_labels: [__meta_kubernetes_namespace]
+              target_label: namespace
+            - source_labels: [__meta_kubernetes_pod_name]
+              target_label: pod
+
+  alertmanager:
+    enabled: true
+    alertmanagerSpec:
+      # templates/secret.yaml renders the configuration.
+      useExistingSecret: true
+      configSecret: alertmanager-homelab
+      storage:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: homelab-pvc-storage
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 1Gi
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+
   kube-state-metrics:
     resources:
       requests:
@@ -69,79 +160,20 @@ prometheus:
         memory: 32Mi
       limits:
         memory: 128Mi
+
   # Node disk, filesystem, memory, and network. It needs hostNetwork, hostPID, and hostPath, so it
   # runs in the privileged hlab-observability-agents namespace, not the baseline hlab-observability.
   prometheus-node-exporter:
-    enabled: true
     namespaceOverride: hlab-observability-agents
+    # The node name as the "node" label, which the Grafana dashboards and rules group by.
+    prometheus:
+      monitor:
+        relabelings:
+          - sourceLabels: [__meta_kubernetes_pod_node_name]
+            targetLabel: node
     resources:
       requests:
         cpu: 10m
         memory: 24Mi
       limits:
         memory: 64Mi
-  # No alert receivers or push jobs yet.
-  alertmanager:
-    enabled: false
-  prometheus-pushgateway:
-    enabled: false
-  # Alert rules, evaluated by Prometheus and listed in Grafana under Alerting. Without
-  # Alertmanager they only show as pending or firing; nothing is sent anywhere.
-  serverFiles:
-    alerting_rules.yml:
-      groups:
-        - name: homelab-kubernetes
-          rules:
-            - alert: PodCrashLooping
-              expr: max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}) == 1
-              for: 5m
-              labels:
-                severity: warning
-              annotations:
-                summary: '{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) keeps crashing'
-            - alert: PodNotReady
-              expr: sum by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Unknown|Failed"}) > 0
-              for: 15m
-              labels:
-                severity: warning
-              annotations:
-                summary: '{{ $labels.namespace }}/{{ $labels.pod }} has not been running for 15 minutes'
-            - alert: JobFailed
-              expr: kube_job_status_failed > 0
-              for: 5m
-              labels:
-                severity: warning
-              annotations:
-                summary: 'Job {{ $labels.namespace }}/{{ $labels.job_name }} failed'
-            - alert: ScrapeTargetDown
-              expr: up == 0
-              for: 5m
-              labels:
-                severity: warning
-              annotations:
-                summary: 'Prometheus cannot scrape {{ $labels.job }} at {{ $labels.instance }}'
-        - name: homelab-node
-          rules:
-            - alert: NodeDiskAlmostFull
-              expr: node_filesystem_avail_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs|nsfs"} / node_filesystem_size_bytes{mountpoint="/", fstype!~"tmpfs|overlay|squashfs|nsfs"} < 0.10
-              for: 10m
-              labels:
-                severity: critical
-              annotations:
-                summary: 'Less than 10% free on / of {{ $labels.node }}'
-            - alert: NodeMemoryHigh
-              expr: 1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes > 0.90
-              for: 15m
-              labels:
-                severity: warning
-              annotations:
-                summary: 'Memory on {{ $labels.node }} is over 90% used'
-        - name: homelab-traefik
-          rules:
-            - alert: TraefikHighErrorRate
-              expr: sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m])) / sum by (service) (rate(traefik_service_requests_total[5m])) > 0.05
-              for: 10m
-              labels:
-                severity: warning
-              annotations:
-                summary: 'Over 5% of requests to {{ $labels.service }} fail with 5xx'

@@ -1,0 +1,10 @@
+# The local LLM in hlab-ai: only the Discord bot and Prometheus may connect.
+# expect: name: allow-clients-to-llm
+# expect: namespace: hlab-ai
+# expect: kubernetes.io/metadata.name: hlab-backend-background-worker-apps
+# expect: app.kubernetes.io/name: discord-bot
+namespaces:
+  ai:
+    enabled: true
+  backgroundWorkers:
+    enabled: true

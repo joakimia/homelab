@@ -1,0 +1,4 @@
+# expect: engine vllm needs gpu.count of at least 1
+engine: vllm
+model:
+  id: Qwen/Qwen3-8B

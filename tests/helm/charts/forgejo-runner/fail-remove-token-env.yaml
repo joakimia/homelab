@@ -1,0 +1,5 @@
+# expect: missing property 'FORGEJO_RUNNER_TOKEN'
+defaultSecrets:
+  registration:
+    env:
+      FORGEJO_RUNNER_TOKEN: null

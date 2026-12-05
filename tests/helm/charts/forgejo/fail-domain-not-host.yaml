@@ -1,0 +1,7 @@
+# expect: forgejo.gitea.config.server.DOMAIN (git.homelab.com) must equal host (git.example.dev)
+host: git.example.dev
+forgejo:
+  gitea:
+    config:
+      server:
+        ROOT_URL: https://git.example.dev/

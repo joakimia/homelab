@@ -123,6 +123,9 @@
     .svc[data-id=pgadmin] { --hue: var(--l2); }
     .svc[data-id=prometheus] { --hue: var(--l4); }
     .svc[data-id=traefik] { --hue: var(--l1); }
+    .svc[data-id=argocd] { --hue: var(--l6); }
+    .svc[data-id=git] { --hue: var(--l6); }
+    .layer small.planned { color: var(--l5); }
     .empty { padding: 20px; color: var(--muted); }
 
     /* Request path */
@@ -337,6 +340,7 @@
           </li>
         </ol>
         <p class="note"><b>Certificates:</b> Cloudflare terminates TLS at the edge; inside the cluster, cert-manager gets certificates from Let's Encrypt.</p>
+        <p class="note"><b>Watching it:</b> a Cloudflare Worker checks this page and the apps every five minutes and listens for a heartbeat from Alertmanager. If something stays down for 30 minutes, it sends an email.</p>
       </section>
 
       <section id="cluster" aria-labelledby="cluster-title">
@@ -401,8 +405,28 @@
         <h2 id="stack-title">The layers</h2>
         <p class="intro">Each layer is a Helm chart or a seed in the repository, deployed in order from the bottom up.</p>
         <ul class="layers">
+          <li class="card layer" style="--c: var(--l5)">
+            <h3>AI<small class="planned">planned, waiting for hardware</small></h3>
+            <ul>
+              <li class="chip">Open-weight LLM</li>
+              <li class="chip">OpenAI-compatible API</li>
+              <li class="arrow" aria-hidden="true">&rarr;</li>
+              <li class="chip">Discord bot</li>
+              <li class="chip">Agents</li>
+            </ul>
+          </li>
+          <li class="card layer" style="--c: var(--l6)">
+            <h3>Code and delivery<small>private Git, CI, GitOps</small></h3>
+            <ul>
+              <li class="chip">Forgejo</li>
+              <li class="chip">Actions runners</li>
+              <li class="chip">Container registry</li>
+              <li class="arrow" aria-hidden="true">&rarr;</li>
+              <li class="chip">Argo CD</li>
+            </ul>
+          </li>
           <li class="card layer" style="--c: var(--l4)">
-            <h3>Observability<small>metrics, logs, traces</small></h3>
+            <h3>Observability<small>metrics, logs, traces, alerts</small></h3>
             <ul>
               <li class="chip">Alloy</li>
               <li class="arrow" aria-hidden="true">&rarr;</li>
@@ -411,6 +435,9 @@
               <li class="chip">Tempo</li>
               <li class="arrow" aria-hidden="true">&rarr;</li>
               <li class="chip">Grafana</li>
+              <li class="chip">Alertmanager</li>
+              <li class="arrow" aria-hidden="true">&rarr;</li>
+              <li class="chip">Email</li>
             </ul>
           </li>
           <li class="card layer" style="--c: var(--l2)">

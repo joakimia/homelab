@@ -1,0 +1,18 @@
+# Optional environment specific override values for the homelab RKE2 cluster goes here
+# If no override values are needed, this file can be left empty.
+# It must be defined however, if you want to deploy the chart in this environment.
+
+# Served as https://git.joakimia.dev/ through the Cloudflare Tunnel, with a Let's Encrypt certificate.
+host: git.joakimia.dev
+ingress:
+  tls:
+    clusterIssuer: letsencrypt
+forgejo:
+  # Repositories and registry blobs on Longhorn, replicated to both nodes.
+  persistence:
+    storageClass: longhorn
+  gitea:
+    config:
+      server:
+        DOMAIN: git.joakimia.dev
+        ROOT_URL: https://git.joakimia.dev/

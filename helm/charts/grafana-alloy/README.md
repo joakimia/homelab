@@ -20,7 +20,7 @@ The Alloy UI shows the pipeline and each component's health: `kubectl -n hlab-ob
 |---|---|---|
 | `configMapName` | `alloy-config` | ConfigMap rendered from `config/config.alloy`; must equal `alloy.alloy.configMap.name`. |
 | `endpoints.lokiPush` / `lokiOtlp` | `http://loki:3100/loki/api/v1/push`, `http://loki:3100/otlp` | Loki for pod logs and events, and for OTLP logs from apps. |
-| `endpoints.tempo` / `prometheus` | `tempo:4317`, `http://prometheus-server/api/v1/otlp` | Traces and OTLP metrics. |
+| `endpoints.tempo` / `prometheus` | `tempo:4317`, `http://prometheus-prometheus:9090/api/v1/otlp` | Traces and OTLP metrics. |
 | `alloy.controller.type` | `deployment` | One replica; pod logs come from the API, not from node files. |
 | `alloy.alloy.extraPorts` | `otlp-grpc` 4317, `otlp-http` 4318 | OTLP ports on the pod and Service. |
 | `alloy.alloy.securityContext` | uid 473, no capabilities, read-only root | State lives in an `emptyDir` at `/tmp/alloy`. |

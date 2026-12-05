@@ -1,0 +1,3 @@
+# expect: /notifications/url
+notifications:
+  url: http://monitor.example.dev

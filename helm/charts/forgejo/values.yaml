@@ -1,0 +1,146 @@
+# Ingress hostname. Must equal forgejo.gitea.config.server.DOMAIN, and ROOT_URL must point at it:
+# Forgejo builds clone, registry, and redirect URLs from them.
+host: git.homelab.com
+
+ingress:
+  className: traefik
+  # Certificate for host from cert-manager (needs the cert-manager and cert-issuers charts).
+  tls:
+    enabled: true
+    clusterIssuer: homelab-ca
+  # Login through Authelia (Traefik ForwardAuth) in front of Forgejo's own login; the route is
+  # then HTTPS only. git and docker clients cannot pass it, so it is off by default.
+  auth:
+    enabled: false
+    middleware: authelia@file
+
+# Upstream chart values go under the dependency name.
+forgejo:
+  # Service forgejo-http, port 3000 (the Ingress uses fullnameOverride and service.http.port).
+  fullnameOverride: forgejo
+  image:
+    # The chart adds -rootless: the image that runs as uid 1000 without an SSH daemon.
+    tag: 15.0.12
+    rootless: true
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  # Also used by the init containers.
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+    readOnlyRootFilesystem: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  initContainers:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+  # One claim for repositories, packages (registry blobs), LFS, and app.ini with the generated
+  # secret keys. Kept on uninstall (helm.sh/resource-policy: keep).
+  persistence:
+    enabled: true
+    claimName: forgejo-data
+    size: 10Gi
+    storageClass: homelab-pvc-storage
+  # HTTPS only: everything goes through Traefik (and the Cloudflare Tunnel on RKE2). The chart
+  # still creates the forgejo-ssh Service; nothing listens behind it.
+  service:
+    http:
+      port: 3000
+  test:
+    enabled: false
+  gitea:
+    # Created by scripts/install.sh (keys username and password). keepUpdated resets the
+    # password to the Secret's value on every start; change it in the Secret, not in the UI.
+    admin:
+      existingSecret: forgejo-admin
+      email: admin@homelab.com
+      passwordMode: keepUpdated
+    # /metrics on the http port. The pod annotations let Prometheus find it; turn on the
+    # ServiceMonitor instead where the Prometheus Operator CRDs exist.
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: false
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "3000"
+      prometheus.io/path: /metrics
+    # Applied to app.ini by the init container. The password comes from forgejo-postgres,
+    # created by scripts/install.sh; never put it in config.database.
+    additionalConfigFromEnvs:
+      - name: FORGEJO__DATABASE__PASSWD
+        valueFrom:
+          secretKeyRef:
+            name: forgejo-postgres
+            key: PASSWORD
+    config:
+      APP_NAME: Homelab Git
+      server:
+        DOMAIN: git.homelab.com
+        ROOT_URL: https://git.homelab.com:8443/
+        DISABLE_SSH: true
+        START_SSH_SERVER: false
+      # The postgres chart's database and role (roles.forgejo and databases.forgejo there).
+      # Direct, not through PgBouncer: Forgejo keeps its own connection pool.
+      database:
+        DB_TYPE: postgres
+        HOST: postgres.hlab-database.svc.cluster.local:5432
+        NAME: forgejo
+        USER: forgejo
+        SSL_MODE: disable
+      # A private host: no sign-ups, and nothing is visible without a login.
+      service:
+        DISABLE_REGISTRATION: true
+        REQUIRE_SIGNIN_VIEW: true
+      # Sessions in the database survive restarts.
+      session:
+        PROVIDER: db
+      # Container images and other packages at <host>/<owner>/-/packages.
+      packages:
+        ENABLED: true
+      actions:
+        ENABLED: true
+      metrics:
+        ENABLED: true
+    # Startup and liveness keep the upstream tcpSocket handler (a parent chart cannot remove it
+    # with null), so each probe has one handler; readiness checks /api/healthz (database too).
+    startupProbe:
+      enabled: true
+      tcpSocket:
+        port: http
+      initialDelaySeconds: 0
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 30
+    readinessProbe:
+      enabled: true
+      httpGet:
+        path: /api/healthz
+        port: http
+      initialDelaySeconds: 0
+      periodSeconds: 10
+      timeoutSeconds: 2
+      failureThreshold: 3
+    livenessProbe:
+      enabled: true
+      tcpSocket:
+        port: http
+      initialDelaySeconds: 0
+      periodSeconds: 20
+      timeoutSeconds: 2
+      failureThreshold: 6

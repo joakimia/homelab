@@ -2,8 +2,8 @@
 # If no override values are needed, this file can be left empty.
 # It must be defined however, if you want to deploy the chart in this environment.
 
-# authentik's database and role. scripts/install.sh generates postgres-authentik; the authentik
-# chart's installer copies the password into hlab-platform.
+# authentik's and Forgejo's databases and roles. scripts/install.sh generates postgres-authentik
+# and postgres-forgejo; the app charts' installers copy the passwords into their namespaces.
 roles:
   authentik:
     name: authentik
@@ -11,7 +11,15 @@ roles:
     passwordSecret:
       name: postgres-authentik
       key: PASSWORD
+  forgejo:
+    name: forgejo
+    options: [LOGIN]
+    passwordSecret:
+      name: postgres-forgejo
+      key: PASSWORD
 
 databases:
   authentik:
     owner: authentik
+  forgejo:
+    owner: forgejo

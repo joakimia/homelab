@@ -1,0 +1,39 @@
+{{- /* llmcord settings (https://github.com/jakobdylanc/llmcord), rendered from the
+homelab-discord-bot values. llmcord reads this file again on every message. A setting ending in
+_env is read from that environment variable. */ -}}
+{{- $bot := index .Values "homelab-discord-bot" -}}
+bot_token_env: DISCORD_BOT_TOKEN
+
+status_message: {{ $bot.discord.statusMessage | quote }}
+
+max_text: 100000
+max_images: 0
+max_messages: 25
+
+use_plain_responses: false
+allow_dms: true
+
+# Only these Discord users may talk to the bot (empty would allow everyone). IDs are numbers.
+permissions:
+  users:
+    admin_ids: [{{ join ", " $bot.discord.adminUserIds }}]
+    allowed_ids: [{{ join ", " $bot.discord.allowedUserIds }}]
+    blocked_ids: []
+  roles:
+    allowed_ids: []
+    blocked_ids: []
+  channels:
+    allowed_ids: [{{ join ", " $bot.discord.allowedChannelIds }}]
+    blocked_ids: []
+
+# The local inference server (homelab-llm); no API key inside the cluster.
+providers:
+  homelab-llm:
+    base_url: {{ $bot.llm.baseUrl }}
+
+# The first model is the default; admins switch with /model.
+models:
+  homelab-llm/{{ $bot.llm.model }}:
+
+system_prompt: |
+  {{- $bot.llm.systemPrompt | nindent 2 }}

@@ -1,0 +1,11 @@
+# A worker with the defaults: one replica, replaced not rolled, no API token, no config folder.
+# expect: kind: Deployment
+# expect: type: Recreate
+# expect: automountServiceAccountToken: false
+# expect: - kill -0 1
+# expect: readOnlyRootFilesystem: true
+# expect: mountPath: /tmp
+name: worker
+image:
+  repository: example/worker
+  tag: v1

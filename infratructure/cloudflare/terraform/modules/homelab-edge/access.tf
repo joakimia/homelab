@@ -24,6 +24,20 @@ resource "cloudflare_zero_trust_access_policy" "everyone" {
   include    = [{ everyone = {} }]
 }
 
+# For automated clients such as the homelab-monitor probes: they send the token's client ID and
+# secret as CF-Access-Client-Id and CF-Access-Client-Secret headers instead of logging in.
+resource "cloudflare_zero_trust_access_service_token" "probe" {
+  account_id = local.account_id
+  name       = "${var.tunnel_name} probe"
+}
+
+resource "cloudflare_zero_trust_access_policy" "probe" {
+  account_id = local.account_id
+  name       = "Homelab probe"
+  decision   = "non_identity"
+  include    = [{ service_token = { token_id = cloudflare_zero_trust_access_service_token.probe.id } }]
+}
+
 resource "cloudflare_zero_trust_access_application" "homelab" {
   account_id       = local.account_id
   name             = "Homelab"
@@ -33,6 +47,7 @@ resource "cloudflare_zero_trust_access_application" "homelab" {
   allowed_idps     = [cloudflare_zero_trust_access_identity_provider.one_time_pin.id]
   policies = [
     { id = cloudflare_zero_trust_access_policy.owner.id, precedence = 1 },
+    { id = cloudflare_zero_trust_access_policy.probe.id, precedence = 2 },
   ]
 }
 

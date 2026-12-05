@@ -7,3 +7,13 @@ host: prometheus.joakimia.dev
 ingress:
   tls:
     clusterIssuer: letsencrypt
+
+# Critical alerts and the Watchdog heartbeat go to the homelab-monitor Worker, which emails them
+# (infratructure/cloudflare). scripts/install.sh creates the token Secret.
+notifications:
+  enabled: true
+  url: https://monitor.joakimia.dev
+kube-prometheus-stack:
+  alertmanager:
+    alertmanagerSpec:
+      secrets: [alertmanager-webhook]

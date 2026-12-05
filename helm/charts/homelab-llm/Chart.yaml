@@ -1,0 +1,9 @@
+apiVersion: v2
+name: homelab-llm
+description: Work in progress, not deployed. An OpenAI-compatible inference server for a local LLM (llama.cpp on CPU, or vLLM on an NVIDIA GPU), cluster-internal only.
+
+type: application
+
+version: 0.1.0
+
+appVersion: server-v1.1.1

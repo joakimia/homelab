@@ -1,6 +1,6 @@
 {{- define "platform.validateValues" -}}
 {{- $namespaces := required "namespaces is required" .Values.namespaces -}}
-{{- range $key := list "networking" "frontend" "backendApi" "backgroundWorkers" "mqtt" "amqp" "database" "filestore" "storage" "platform" "tools" "observability" "observabilityAgents" -}}
+{{- range $key := list "networking" "frontend" "backendApi" "backgroundWorkers" "mqtt" "amqp" "database" "filestore" "storage" "platform" "tools" "observability" "observabilityAgents" "gitops" "devtools" "ciRunners" "ai" -}}
   {{- $namespace := required (printf "namespaces.%s is required" $key) (get $namespaces $key) -}}
   {{- $_ := required (printf "namespaces.%s.name is required" $key) $namespace.name -}}
   {{- $_ := required (printf "namespaces.%s.purpose is required" $key) $namespace.purpose -}}
@@ -14,7 +14,7 @@
   {{- $dns := required "networkPolicies.dns is required when network policies are enabled" $policies.dns -}}
   {{- $_ := required "networkPolicies.dns.namespace is required" $dns.namespace -}}
   {{- $_ := required "networkPolicies.dns.podSelector is required" $dns.podSelector -}}
-  {{- range $key := list "traefik" "pgadmin" "pgbouncer" "postgres" "postgresSetup" "authentik" "grafana" "prometheus" "loki" "tempo" "alloy" -}}
+  {{- range $key := list "traefik" "pgadmin" "pgbouncer" "postgres" "postgresSetup" "authentik" "forgejo" "forgejoRunner" "llm" "discordBot" "grafana" "prometheus" "alertmanager" "loki" "tempo" "alloy" -}}
     {{- $workload := required (printf "networkPolicies.%s is required" $key) (get $policies $key) -}}
     {{- $_ := required (printf "networkPolicies.%s.podSelector is required" $key) $workload.podSelector -}}
   {{- end -}}

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs OpenTofu for one Cloudflare environment (a folder next to this script, for example dev),
 # from the Mac or in GitHub Actions. Loads .env.local from the repository root when it exists,
-# maps CLOUDFLARE_ACCESS_EMAILS to TF_VAR_access_emails and R2_* to the AWS_* names the S3
-# backend reads, and runs tofu with -chdir. Plan files go to ./.local/cloudflare/ (ignored).
+# maps CLOUDFLARE_ACCESS_EMAILS and CLOUDFLARE_ALERT_EMAIL to TF_VAR_access_emails and
+# TF_VAR_alert_email and R2_* to the AWS_* names the S3 backend reads, and runs tofu with -chdir. Plan files go to ./.local/cloudflare/ (ignored).
 #
 #   ./deploy.sh <env> init      Initialize the folder: providers from the lock file, state in R2.
 #   ./deploy.sh <env> plan      Init, then write ./.local/cloudflare/<env>.tfplan and print it
@@ -54,17 +54,17 @@ load_env() {
   unset AWS_SESSION_TOKEN AWS_PROFILE
 }
 
-# Checks the Cloudflare variables plan and apply need, and masks each Access address in
-# GitHub Actions logs (the secret holds the whole list, so GitHub masks only the full string).
+# Checks the Cloudflare variables plan and apply need, and masks each address in GitHub
+# Actions logs (the secret holds the whole list, so GitHub masks only the full string).
 load_cloudflare_env() {
   local email
-  require_vars CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCESS_EMAILS
-  export TF_VAR_access_emails="$CLOUDFLARE_ACCESS_EMAILS"
+  require_vars CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCESS_EMAILS CLOUDFLARE_ALERT_EMAIL
+  export TF_VAR_access_emails="$CLOUDFLARE_ACCESS_EMAILS" TF_VAR_alert_email="$CLOUDFLARE_ALERT_EMAIL"
   if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
     while IFS= read -r -d , email; do
       email="$(echo "$email" | tr -d '[:space:]')"
       [[ -z "$email" ]] || echo "::add-mask::$email"
-    done <<<"$CLOUDFLARE_ACCESS_EMAILS,"
+    done <<<"$CLOUDFLARE_ACCESS_EMAILS,$CLOUDFLARE_ALERT_EMAIL,"
   fi
 }
 

@@ -1,0 +1,14 @@
+# Defaults: one-time registration against the in-cluster Forgejo, the token from its Secret,
+# a non-root runner, a privileged dind sidecar with TLS, and the labels in config.yml.
+# expect: test -s /data/.runner ||
+# expect: value: "http://forgejo-http.hlab-devtools.svc.cluster.local:3000"
+# expect: - name: FORGEJO_RUNNER_TOKEN
+# expect: name: forgejo-runner-registration
+# expect: fieldPath: metadata.name
+# expect: image: "code.forgejo.org/forgejo/runner:13.3.0"
+# expect: image: "docker:29.10.1-dind"
+# expect: privileged: true
+# expect: value: /certs
+# expect: - docker:docker://node:22-bookworm
+# expect: storageClassName: homelab-pvc-storage
+# expect: sizeLimit: 20Gi

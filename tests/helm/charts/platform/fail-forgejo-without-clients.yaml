@@ -1,0 +1,8 @@
+# expect: namespaces.devtools needs namespaces.networking, ciRunners, or observability enabled
+namespaces:
+  devtools:
+    enabled: true
+  networking:
+    enabled: false
+  observability:
+    enabled: false

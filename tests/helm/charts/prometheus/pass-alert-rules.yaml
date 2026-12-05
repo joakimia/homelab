@@ -1,6 +1,9 @@
-# The default alert rules end up in the server ConfigMap, with Prometheus templates left as they are.
-# expect: alerting_rules.yml:
-# expect: alert: PodCrashLooping
-# expect: alert: NodeDiskAlmostFull
+# The homelab rules from alerts/ end up in one PrometheusRule, with Prometheus templates left as
+# they are, next to the upstream default rules (control-plane rules off).
+# expect: name: homelab-alerts
+# expect: alert: HomelabDeploymentDown
+# expect: alert: HomelabNodeDown
 # expect: alert: TraefikHighErrorRate
-# expect: summary: '{{ $labels.namespace }}/{{ $labels.pod }} has not been running for
+# expect: summary: 'Node {{ $labels.node }} has not been Ready for 30 minutes'
+# expect: alert: KubePodCrashLooping
+# expect: alert: Watchdog

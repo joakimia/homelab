@@ -1,0 +1,12 @@
+# Forgejo in hlab-devtools: Traefik, the runners, and Prometheus may connect; it may reach PostgreSQL.
+# expect: name: allow-clients-to-forgejo
+# expect: namespace: hlab-devtools
+# expect: kubernetes.io/metadata.name: hlab-ci-runners
+# expect: app.kubernetes.io/name: forgejo-runner
+# expect: kubernetes.io/metadata.name: hlab-devtools
+# expect: pod-security.kubernetes.io/enforce: "privileged"
+namespaces:
+  devtools:
+    enabled: true
+  ciRunners:
+    enabled: true

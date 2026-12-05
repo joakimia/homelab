@@ -1,4 +1,4 @@
-# expect: /prometheus/prometheus-node-exporter/namespaceOverride
-prometheus:
+# expect: /kube-prometheus-stack/prometheus-node-exporter/namespaceOverride
+kube-prometheus-stack:
   prometheus-node-exporter:
     namespaceOverride: hlab-observability

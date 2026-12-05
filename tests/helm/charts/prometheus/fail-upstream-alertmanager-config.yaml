@@ -1,0 +1,6 @@
+# The chart renders the Alertmanager configuration itself.
+# expect: /kube-prometheus-stack/alertmanager/alertmanagerSpec/useExistingSecret
+kube-prometheus-stack:
+  alertmanager:
+    alertmanagerSpec:
+      useExistingSecret: false

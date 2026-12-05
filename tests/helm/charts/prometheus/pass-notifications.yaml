@@ -1,0 +1,16 @@
+# Critical and warning alerts go to the Worker; the Watchdog heartbeat every 5 minutes.
+# expect: url: https://monitor.example.dev/alertmanager
+# expect: url: https://monitor.example.dev/heartbeat
+# expect: credentials_file: /etc/alertmanager/secrets/alertmanager-webhook/token
+# expect: severity =~ "critical|warning"
+# expect: repeat_interval: 5m
+# expect: - alertmanager-webhook
+notifications:
+  enabled: true
+  url: https://monitor.example.dev/
+  severities: [critical, warning]
+  heartbeatInterval: 5m
+kube-prometheus-stack:
+  alertmanager:
+    alertmanagerSpec:
+      secrets: [alertmanager-webhook]

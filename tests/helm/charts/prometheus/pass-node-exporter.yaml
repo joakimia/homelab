@@ -1,4 +1,4 @@
-# node-exporter in its privileged namespace, scraped through its Service annotation.
+# node-exporter in its privileged namespace, with the node name as the "node" label.
 # expect: namespace: hlab-observability-agents
 # expect: hostPID: true
-# expect: prometheus.io/scrape: "true"
+# expect: targetLabel: node
