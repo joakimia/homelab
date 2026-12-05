@@ -1,0 +1,22 @@
+# vLLM on one GPU: the model is the first argument, and the GPU is a resource limit.
+# expect: image: "vllm/vllm-openai:v0.34.0"
+# expect: - "Qwen/Qwen3-8B"
+# expect: - --served-model-name
+# expect: - --max-model-len
+# expect: - "16384"
+# expect: nvidia.com/gpu: 1
+# expect: runtimeClassName: nvidia
+# expect: medium: Memory
+# expect: - "--gpu-memory-utilization=0.85"
+engine: vllm
+image:
+  repository: vllm/vllm-openai
+  tag: v0.34.0
+gpu:
+  count: 1
+  runtimeClassName: nvidia
+model:
+  id: Qwen/Qwen3-8B
+  contextSize: 16384
+extraArgs:
+  - --gpu-memory-utilization=0.85

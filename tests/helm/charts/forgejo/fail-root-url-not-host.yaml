@@ -1,0 +1,6 @@
+# expect: forgejo.gitea.config.server.ROOT_URL must start with https://git.homelab.com
+forgejo:
+  gitea:
+    config:
+      server:
+        ROOT_URL: http://git.homelab.com/

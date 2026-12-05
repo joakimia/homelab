@@ -26,3 +26,16 @@ variable "access_emails" {
   type      = string
   sensitive = true
 }
+
+variable "monitor_targets" {
+  type = list(object({
+    name = string
+    url  = string
+  }))
+}
+
+# From CLOUDFLARE_ALERT_EMAIL (../deploy.sh sets TF_VAR_alert_email). Sensitive like access_emails.
+variable "alert_email" {
+  type      = string
+  sensitive = true
+}

@@ -1,0 +1,3 @@
+# expect: /securityContext/privileged
+securityContext:
+  privileged: true

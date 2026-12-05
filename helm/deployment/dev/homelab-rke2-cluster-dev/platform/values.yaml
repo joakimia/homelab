@@ -13,6 +13,11 @@ namespaces:
   # Argo CD keeps the cluster in sync with Git (argo-cd and argo-cd-apps charts).
   gitops:
     enabled: true
+  # Forgejo (private Git and registry) and its Actions runners.
+  devtools:
+    enabled: true
+  ciRunners:
+    enabled: true
 
 storageClass:
   enabled: true

@@ -1,0 +1,5 @@
+# expect: /forgejo/service/http/port
+forgejo:
+  service:
+    http:
+      port: 80

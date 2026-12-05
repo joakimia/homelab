@@ -30,7 +30,7 @@ ssh -N -L 16443:10.10.10.101:6443 homelab
 KUBECONFIG=.local/homelab-rke2-cluster-dev.kubeconfig kubectl --context mac-via-ssh get nodes
 ```
 
-The `homelab` SSH alias must connect to the Proxmox server over Tailscale. On that server, `~/.kube/config` uses the `homelab-server` context and reaches cp0 directly on the VM network. The apps are at `https://<app>.joakimia.dev/` (homepage, pgadmin, grafana, prometheus, longhorn) through Cloudflare; see the next section. To skip Cloudflare on the LAN, point a host to `10.10.10.101` in `/etc/hosts` and use port 8443.
+The `homelab` SSH alias must connect to the Proxmox server over Tailscale. On that server, `~/.kube/config` uses the `homelab-server` context and reaches cp0 directly on the VM network. The apps are at `https://<app>.joakimia.dev/` (homepage, pgadmin, grafana, prometheus, longhorn, argocd, git) through Cloudflare; see the next section. To skip Cloudflare on the LAN, point a host to `10.10.10.101` in `/etc/hosts` and use port 8443.
 
 The Mac's SSH tunnel exposes the Kubernetes API only. Direct browser access to the ingress through Tailscale also needs a subnet route to `10.10.10.101/32` advertised by the Proxmox server and approved in the Tailscale admin console; that route is not currently enabled. The Traefik dashboard is disabled in this profile because it has no authentication configured.
 
@@ -57,6 +57,28 @@ kubectl get certificate -A                                                  # RE
 curl -sI https://homepage.joakimia.dev/                                     # 200, no login
 curl -sI https://grafana.joakimia.dev/                                      # 302 to the Access login
 ```
+
+## Alerts and uptime emails
+
+Two paths, so an outage of the whole cluster is also noticed:
+
+```text
+Prometheus rules ─▶ Alertmanager ─critical─▶ https://monitor.joakimia.dev/alertmanager ─▶ email
+                                 ─Watchdog─▶ https://monitor.joakimia.dev/heartbeat (every 10 min)
+Cloudflare Worker (every 5 min) ─▶ probes homepage, Grafana, Prometheus, Argo CD, Forgejo
+                                ─▶ email when a probe or the heartbeat has failed for 30 minutes
+```
+
+- The [`prometheus`](../../../charts/prometheus/README.md) chart (kube-prometheus-stack) runs Prometheus, Alertmanager, and the upstream and homelab rules. The overlay turns on `notifications` with the Worker's URL.
+- The Worker, its email path (Cloudflare Email Routing), and the Access service token for the probes are in [`infratructure/cloudflare`](../../../../infratructure/cloudflare/README.md). Apply it first, and confirm the verification email Cloudflare sends to the alert address.
+- The first `deploy.sh` run after this change asks for the webhook token (`tofu output -raw monitor_webhook_token`, or set `ALERTMANAGER_WEBHOOK_TOKEN`). Argo CD does not create Secrets: until the `alertmanager-webhook` Secret exists, the Alertmanager pod waits in `ContainerCreating`.
+
+```sh
+kubectl -n hlab-observability get pods -l app.kubernetes.io/name=alertmanager     # Running
+kubectl -n hlab-observability port-forward svc/prometheus-alertmanager 9093       # http://localhost:9093
+```
+
+The `Watchdog` alert always fires: seeing it in Alertmanager means the alert path works. Grafana lists alerts and silences under Alerting (Alertmanager data source).
 
 ## authentik
 

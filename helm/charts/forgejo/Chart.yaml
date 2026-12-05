@@ -1,0 +1,17 @@
+apiVersion: v2
+name: forgejo
+description: Forgejo Git hosting with its package registry and Actions (upstream forgejo-helm chart as a pinned dependency) on the in-cluster PostgreSQL.
+
+type: application
+
+version: 0.1.0
+
+appVersion: 15.0.12
+
+# The upstream chart is pulled from its OCI registry by scripts/install.sh (helm dependency build,
+# pinned by Chart.lock). The Ingress is this chart's own template, so it follows the homelab host
+# and ingress.tls/auth values.
+dependencies:
+  - name: forgejo
+    version: 17.3.3
+    repository: oci://code.forgejo.org/forgejo-helm

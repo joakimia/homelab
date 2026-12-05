@@ -9,8 +9,8 @@ endpoints:
   lokiOtlp: http://loki:3100/otlp
   # Tempo's OTLP gRPC receiver.
   tempo: tempo:4317
-  # Prometheus OTLP receiver (needs --web.enable-otlp-receiver).
-  prometheus: http://prometheus-server/api/v1/otlp
+  # Prometheus OTLP receiver (the prometheus chart turns it on).
+  prometheus: http://prometheus-prometheus:9090/api/v1/otlp
 
 # Upstream chart values go under the dependency name.
 alloy:

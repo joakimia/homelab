@@ -39,6 +39,7 @@ jobs:
         env:  # only this step sees the secrets
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCESS_EMAILS: ${{ secrets.CLOUDFLARE_ACCESS_EMAILS }}
+          CLOUDFLARE_ALERT_EMAIL: ${{ secrets.CLOUDFLARE_ALERT_EMAIL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
@@ -65,5 +66,6 @@ jobs:
         env:  # only this step sees the secrets
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCESS_EMAILS: ${{ secrets.CLOUDFLARE_ACCESS_EMAILS }}
+          CLOUDFLARE_ALERT_EMAIL: ${{ secrets.CLOUDFLARE_ALERT_EMAIL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

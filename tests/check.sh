@@ -23,7 +23,9 @@
 #   ./check.sh terraform   tofu fmt -check on every *.tf file, tofu init (no backend, locked
 #                          providers) and validate in each root (a folder with .terraform.lock.hcl),
 #                          and tofu test with a mocked provider for tests/<dir>/*.tftest.hcl
-#                          (<dir>/terraform/<env> is the root).
+#                          (<dir>/terraform/<env> is the root). Worker scripts
+#                          (modules/*/worker/*.mjs) get node --check on what is uploaded (the
+#                          files joined) and node --test on tests/**/*.test.mjs.
 #                          Fetches providers (needs network).
 #   ./check.sh ansible     ansible-playbook --syntax-check and ansible-lint (production profile)
 #                          on devops/ansible.
@@ -39,9 +41,13 @@
 #                          and the pinned tools must run.
 #   ./check.sh nodes       Docker: the functions install.sh runs on the nodes, in debian:13 with
 #                          a microk8s stub and fake RKE2 token files.
+#   ./check.sh alerts      Docker: promtool check rules and the promtool unit tests
+#                          (tests/helm/charts/prometheus/*.promtool.yml) on the prometheus chart's
+#                          alerts/, and amtool check-config on its rendered Alertmanager
+#                          configuration with each profile overlay; the images the chart deploys.
 #
-# Needs bash, jq, helm, dash, and ruby or python3 with PyYAML. shellcheck, tofu (OpenTofu), and
-# ansible-core with ansible-lint (pinned in mise.toml) are optional locally (a notice is printed)
+# Needs bash, jq, helm, dash, and ruby or python3 with PyYAML. shellcheck, tofu (OpenTofu), node,
+# and ansible-core with ansible-lint (pinned in mise.toml) are optional locally (a notice is printed)
 # and required when CI=true. The Docker groups take about a
 # minute, so the default run includes them only when CI=true; run them locally by name.
 set -euo pipefail
@@ -53,7 +59,7 @@ provisioning_dir="$repo_root/infratructure/on-premises/virtual-machine/debian13"
 failures=0
 
 usage() {
-  echo "Usage: $0 [scripts|seeds|charts|cases|format|terraform|ansible|provisioning|usage|schema|devops|nodes]" >&2
+  echo "Usage: $0 [scripts|seeds|charts|cases|format|terraform|ansible|provisioning|usage|schema|devops|nodes|alerts]" >&2
   exit 2
 }
 
@@ -357,6 +363,38 @@ check_terraform() {
   done < <(repo_files .terraform.lock.hcl)
   rm -rf "$tmp"
   trap - EXIT
+  check_workers
+}
+
+# Cloudflare Worker scripts: the module uploads monitor.mjs with entry.mjs appended, so that
+# joined file must parse as one ES module; the logic has Node tests.
+check_workers() {
+  local worker_dir file tmp tests=()
+  if ! command -v node >/dev/null; then
+    [[ "${CI:-}" != true ]] || { echo "node is required in CI" >&2; exit 1; }
+    echo "Notice: node not installed; skipping the Worker tests (see mise.toml)."
+    return 0
+  fi
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/homelab-worker.XXXXXX")"
+  while IFS= read -r worker_dir; do
+    cat "$worker_dir/monitor.mjs" "$worker_dir/entry.mjs" > "$tmp/worker.mjs"
+    if node --check "$tmp/worker.mjs"; then
+      echo "ok ${worker_dir#"$repo_root"/} (uploaded script parses)"
+    else
+      fail "node --check ${worker_dir#"$repo_root"/}: monitor.mjs + entry.mjs"
+    fi
+  done < <(repo_files 'entry.mjs' | xargs -n 1 dirname | sort -u)
+  rm -rf "$tmp"
+  while IFS= read -r file; do
+    tests+=("$file")
+  done < <(repo_files '*.test.mjs')
+  [[ ${#tests[@]} -gt 0 ]] || return 0
+  if node --test "${tests[@]}" >"${TMPDIR:-/tmp}/homelab-node-test.log" 2>&1; then
+    echo "ok ${#tests[@]} Worker test files ($(sed -nE 's/^.* pass ([0-9]+)$/\1/p' "${TMPDIR:-/tmp}/homelab-node-test.log") tests)"
+  else
+    fail "node --test: $(grep -E '^not ok|Error' "${TMPDIR:-/tmp}/homelab-node-test.log" | head -n 5)"
+  fi
+  rm -f "${TMPDIR:-/tmp}/homelab-node-test.log"
 }
 
 # Checks the Ansible playbook without a host: syntax check and ansible-lint (production profile).
@@ -744,6 +782,57 @@ check_nodes() {
   done <<<"$results"
 }
 
+# Checks the prometheus chart's rules and Alertmanager configuration with promtool and amtool
+# from the images the chart deploys.
+check_alerts() {
+  local chart="$repo_root/helm/charts/prometheus" tmp rendered overlay name image results line
+  echo "==> alerts"
+  require_docker alerts
+  require helm
+  add_chart_repos "$chart"
+  helm dependency build "$chart" >/dev/null || { fail "helm dependency build prometheus"; return 0; }
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/homelab-alerts.XXXXXX")"
+  # shellcheck disable=SC2064 # expand now: tmp is local and gone when the trap fires
+  trap "rm -rf '$tmp'" EXIT
+  mkdir -p "$tmp/rules" "$tmp/am" "$tmp/secrets/alertmanager-webhook"
+  printf 'token' > "$tmp/secrets/alertmanager-webhook/token"
+  { echo 'groups:'; sed 's/^/  /' "$chart"/alerts/*.yaml; } > "$tmp/rules/rules.yaml"
+  cp "$repo_root"/tests/helm/charts/prometheus/*.promtool.yml "$tmp/rules/"
+
+  # The chart defaults, then each profile overlay.
+  for overlay in '' "$repo_root"/helm/deployment/*/*/prometheus/values.yaml; do
+    name=default
+    [[ -z "$overlay" ]] || name="$(basename "$(dirname "$(dirname "$overlay")")")"
+    if ! rendered="$(helm template prometheus "$chart" --namespace hlab-observability ${overlay:+--values "$overlay"})"; then
+      fail "alerts: helm template prometheus ($name)"
+      continue
+    fi
+    awk '/^  alertmanager.yaml: \|/ { on = 1; next } on && /^    / { print substr($0, 5); next } on { exit }' \
+      <<<"$rendered" > "$tmp/am/$name.yaml"
+    [[ -s "$tmp/am/$name.yaml" ]] || fail "alerts: no Alertmanager configuration rendered ($name)"
+  done
+
+  image="$(sed -nE 's#^ *image: "?(quay.io/prometheus/prometheus:v[0-9.]+).*#\1#p' <<<"$rendered" | head -n 1)"
+  results="$(docker run --rm -v "$tmp/rules:/rules:ro" -w /rules --entrypoint sh "${image:-quay.io/prometheus/prometheus}" -c '
+    promtool check rules rules.yaml >/tmp/out 2>&1 && echo "ok promtool check rules" || echo "FAIL promtool check rules: $(tail -n 5 /tmp/out | tr "\n" " ")"
+    for t in *.promtool.yml; do
+      promtool test rules "$t" >/tmp/out 2>&1 && echo "ok promtool test $t" || echo "FAIL promtool test $t: $(tail -n 8 /tmp/out | tr "\n" " ")"
+    done' 2>&1)" || fail "alerts: docker run promtool failed"
+  image="$(sed -nE 's#^ *image: "?(quay.io/prometheus/alertmanager:v[0-9.]+).*#\1#p' <<<"$rendered" | head -n 1)"
+  results+=$'\n'"$(docker run --rm -v "$tmp/am:/am:ro" -v "$tmp/secrets:/etc/alertmanager/secrets:ro" --entrypoint sh "${image:-quay.io/prometheus/alertmanager}" -c '
+    for f in /am/*.yaml; do
+      amtool check-config "$f" >/tmp/out 2>&1 && echo "ok amtool ${f#/am/}" || echo "FAIL amtool ${f#/am/}: $(tail -n 5 /tmp/out | tr "\n" " ")"
+    done' 2>&1)" || fail "alerts: docker run amtool failed"
+  while IFS= read -r line; do
+    case "$line" in
+      ok\ *) echo "$line" ;;
+      FAIL\ *) fail "alerts: ${line#FAIL }" ;;
+    esac
+  done <<<"$results"
+  rm -rf "$tmp"
+  trap - EXIT
+}
+
 check_usage() {
   local file status
   echo "==> usage"
@@ -765,9 +854,9 @@ case "${1:-all}" in
   all)
     check_scripts; check_seeds; check_charts; check_cases; check_format; check_terraform; check_ansible; check_provisioning; check_usage
     if [[ "${CI:-}" == true ]]; then
-      check_schema; check_devops; check_nodes
+      check_schema; check_devops; check_nodes; check_alerts
     else
-      echo "Notice: skipping the Docker groups schema, devops, and nodes (a few minutes); CI runs them. Run them with tests/check.sh schema, devops, or nodes."
+      echo "Notice: skipping the Docker groups schema, devops, nodes, and alerts (a few minutes); CI runs them. Run them with tests/check.sh schema, devops, nodes, or alerts."
     fi ;;
   scripts) check_scripts ;;
   seeds) check_seeds ;;
@@ -781,6 +870,7 @@ case "${1:-all}" in
   schema) check_schema ;;
   devops) check_devops ;;
   nodes) check_nodes ;;
+  alerts) check_alerts ;;
   *) usage ;;
 esac
 

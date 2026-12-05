@@ -10,7 +10,7 @@ homelab-shared-pvc:
   accessModes: [ReadWriteMany]
 
 # The start page is public (no Cloudflare Access login); the other hosts need the Access login.
-# Links to the UIs this profile installs, including Authentik, Longhorn, and the Traefik dashboard.
+# Links to the UIs this profile installs, including Authentik, Longhorn, Argo CD, and Forgejo.
 homelab-frontend:
   host: homepage.joakimia.dev
   # https://joakimia.dev/ shows the homepage too (the tunnel routes the bare domain to Traefik).
@@ -36,4 +36,8 @@ homelab-frontend:
     argocd:
       title: Argo CD
       url: https://argocd.joakimia.dev
+      enabled: true
+    git:
+      title: Forgejo
+      url: https://git.joakimia.dev
       enabled: true

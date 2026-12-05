@@ -1,0 +1,4 @@
+# expect: /engine
+engine: ollama
+model:
+  id: Qwen/Qwen3-8B

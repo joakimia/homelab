@@ -1,0 +1,3 @@
+# expect: /runner/labels
+runner:
+  labels: []

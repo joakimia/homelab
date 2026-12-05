@@ -82,8 +82,17 @@ grafana:
         - name: Prometheus
           uid: prometheus
           type: prometheus
-          url: http://prometheus-server
+          url: http://prometheus-prometheus:9090
           isDefault: true
+        # Alertmanager from the prometheus chart: firing alerts and silences under Alerting.
+        - name: Alertmanager
+          uid: alertmanager
+          type: alertmanager
+          url: http://prometheus-alertmanager:9093
+          jsonData:
+            implementation: prometheus
+            # Grafana's own alert rules stay in Grafana; Prometheus evaluates the homelab's.
+            handleGrafanaManagedAlerts: false
         - name: Loki
           uid: loki
           type: loki

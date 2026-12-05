@@ -20,6 +20,8 @@
     { "chart": "grafana-tempo", "namespace": "hlab-observability" },
     { "chart": "grafana-alloy", "namespace": "hlab-observability" },
     { "chart": "grafana", "namespace": "hlab-observability" },
+    { "chart": "forgejo", "namespace": "hlab-devtools" },
+    { "chart": "forgejo-runner", "namespace": "hlab-ci-runners" },
     { "chart": "argo-cd", "namespace": "hlab-gitops" },
     { "chart": "argo-cd-apps", "namespace": "hlab-gitops" }
   ]

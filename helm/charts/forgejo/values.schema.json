@@ -1,0 +1,178 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "host",
+    "ingress",
+    "forgejo"
+  ],
+  "properties": {
+    "host": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ingress": {
+      "type": "object",
+      "required": [
+        "className",
+        "tls",
+        "auth"
+      ],
+      "properties": {
+        "className": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tls": {
+          "type": "object",
+          "required": [
+            "enabled",
+            "clusterIssuer"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "clusterIssuer": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "auth": {
+          "type": "object",
+          "required": [
+            "enabled",
+            "middleware"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "middleware": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "forgejo": {
+      "type": "object",
+      "required": [
+        "fullnameOverride",
+        "service",
+        "persistence",
+        "gitea"
+      ],
+      "properties": {
+        "fullnameOverride": {
+          "type": "string",
+          "minLength": 1
+        },
+        "service": {
+          "type": "object",
+          "required": [
+            "http"
+          ],
+          "properties": {
+            "http": {
+              "type": "object",
+              "required": [
+                "port"
+              ],
+              "properties": {
+                "port": {
+                  "type": "integer",
+                  "minimum": 1024,
+                  "maximum": 65535,
+                  "description": "Forgejo listens on this port too; containers never use ports below 1024."
+                }
+              }
+            }
+          }
+        },
+        "persistence": {
+          "type": "object",
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "const": true,
+              "description": "Repositories, packages, and the generated secret keys live on this claim."
+            }
+          }
+        },
+        "gitea": {
+          "type": "object",
+          "required": [
+            "admin",
+            "additionalConfigFromEnvs",
+            "config"
+          ],
+          "properties": {
+            "admin": {
+              "type": "object",
+              "required": [
+                "existingSecret"
+              ],
+              "properties": {
+                "existingSecret": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "password": {
+                  "description": "Comes from the forgejo-admin Secret, never from values.",
+                  "const": ""
+                }
+              }
+            },
+            "additionalConfigFromEnvs": {
+              "type": "array",
+              "minItems": 1
+            },
+            "config": {
+              "type": "object",
+              "required": [
+                "server",
+                "database"
+              ],
+              "properties": {
+                "server": {
+                  "type": "object",
+                  "required": [
+                    "DOMAIN",
+                    "ROOT_URL"
+                  ]
+                },
+                "database": {
+                  "type": "object",
+                  "required": [
+                    "DB_TYPE",
+                    "HOST",
+                    "NAME",
+                    "USER"
+                  ],
+                  "properties": {
+                    "PASSWD": {
+                      "description": "Comes from the forgejo-postgres Secret (FORGEJO__DATABASE__PASSWD), never from values.",
+                      "const": ""
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "global": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,108 +1,72 @@
-# Each key configures one base chart under its alias in Chart.yaml; see that chart's README
-# for every value.
+namespace: hlab-backend-background-worker-apps
 
-# The start page, a static web app (homelab-static-web-app).
-homelab-frontend:
-  enabled: true
-  namespace: hlab-frontend-apps
-  name: homepage
-  host: homepage.homelab.com
-  ingress:
-    # http://<node-ip>:8080/ opens the homepage too; profiles with ingress.auth turn this off.
-    catchAll: true
-  # Created by templates/configmap.yaml from static-assets/.
-  filesConfigMap: homepage-static-assets
-  # Links on the start page (static-assets/index.html), in key order. A profile turns one off
-  # with <id>.enabled: false, or adds one with title, url, and enabled.
-  links:
-    auth:
-      title: Auth provider
-      url: https://auth.homelab.com:8443
-      enabled: true
-    grafana:
-      title: Grafana
-      url: https://grafana.homelab.com:8443
-      enabled: true
-    longhorn:
-      title: Longhorn
-      url: https://longhorn.homelab.com:8443
-      enabled: false
-    pgadmin:
-      title: pgAdmin
-      url: https://pgadmin.homelab.com:8443
-      enabled: true
-    prometheus:
-      title: Prometheus
-      url: https://prometheus.homelab.com:8443
-      enabled: true
-    traefik:
-      title: Traefik dashboard
-      url: https://traefik.homelab.com:8443
-      enabled: true
+name: ""  # required
 
-homelab-backend-for-frontend:
-  enabled: false
-  namespace: hlab-backend-api-apps
-  name: homelab-backend-for-frontend
+image:
+  repository: ""  # required
+  tag: ""  # required
+  pullPolicy: IfNotPresent
 
-homelab-internal-api:
-  enabled: false
-  namespace: hlab-backend-api-apps
-  name: homelab-internal-api
+# More than one replica only for workers that share work safely (a Discord bot must stay at 1:
+# two copies with one token answer every message twice).
+replicaCount: 1
 
-homelab-external-api:
-  enabled: false
-  namespace: hlab-backend-api-apps
-  name: homelab-external-api
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
 
-homelab-background-worker:
-  enabled: false
-  namespace: hlab-backend-background-worker-apps
-  name: homelab-background-worker
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
 
-homelab-llm:
-  enabled: false
-  namespace: hlab-backend-background-worker-apps
-  name: homelab-llm
+podSecurityContext: {}
 
-homelab-ai-agent:
-  enabled: false
-  namespace: hlab-backend-background-worker-apps
-  name: homelab-ai-agent
+# A worker has no HTTP port, so the defaults only check that PID 1 still runs (the image needs
+# sh). Override them when the app has a health file or endpoint.
+probes:
+  startup:
+    exec:
+      command: [sh, -c, kill -0 1]
+    periodSeconds: 5
+    failureThreshold: 12
+  readiness:
+    exec:
+      command: [sh, -c, kill -0 1]
+    periodSeconds: 30
+  liveness:
+    exec:
+      command: [sh, -c, kill -0 1]
+    periodSeconds: 30
 
-# Deletes Kubernetes leftovers (scripts/periodic-cleanup.sh) older than RETENTION_DAYS in the
-# homelab namespaces (those with the platform chart's tier label). CronJobs keep their own
-# history, and Prometheus, Loki, and Tempo enforce their own retention, so their data is never
-# touched here.
-homelab-periodic-cleanup:
-  enabled: true
-  namespace: hlab-tools
-  name: periodic-cleanup
-  image:
-    repository: alpine/kubectl
-    tag: 1.36.4
-  schedule: 30 3 * * *
-  rbac:
-    clusterRules:
-      - apiGroups: [""]
-        resources: [namespaces]
-        verbs: [list]
-      - apiGroups: [""]
-        resources: [pods]
-        verbs: [list, delete]
-      - apiGroups: [batch]
-        resources: [jobs]
-        verbs: [list, delete]
-  defaultEnv:
-    RETENTION_DAYS: 7
-    # true: kubectl delete --dry-run=server, so the log lists what would be deleted.
-    DRY_RUN: false
-    NAMESPACE_LABEL: homelab.jamundsen.local/tier
-  # Created by templates/configmap.yaml from scripts/periodic-cleanup.sh.
-  scriptConfigMap: periodic-cleanup-script
+# Container command and arguments; empty keeps the image's own.
+command: []
+args: []
+# Empty keeps the image's working directory.
+workingDir: ""
 
-# A claim several apps can mount (homelab-shared-pvc). Off until an app needs shared files.
-homelab-shared-pvc:
-  namespace: hlab-filestore
-  enabled: false
-  name: homelab-shared
+# An existing ConfigMap (a parent chart can fill it from its own files), mounted read-only as a
+# folder at mountPath; updates show up there within about a minute, without a restart. Off when
+# configMap is empty.
+config:
+  configMap: ""
+  mountPath: /config
+
+defaultEnv:
+  # Tools that write a cache under $HOME use the writable /tmp emptyDir.
+  HOME: /tmp
+
+env: {} # Override defaultEnv or add additional environment variables as needed
+
+defaultSecrets: {}
+
+secrets: {} # Override defaultSecrets or add additional secrets as needed

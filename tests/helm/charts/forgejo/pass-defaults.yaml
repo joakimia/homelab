@@ -1,0 +1,17 @@
+# Defaults: HTTPS Ingress to forgejo-http, the database password from its Secret, metrics
+# annotations, no SSH server, a private instance, and the registry and Actions on.
+# expect: host: "git.homelab.com"
+# expect: name: forgejo-http
+# expect: number: 3000
+# expect: cert-manager.io/cluster-issuer: "homelab-ca"
+# expect: - name: FORGEJO__DATABASE__PASSWD
+# expect: name: forgejo-postgres
+# expect: prometheus.io/scrape: "true"
+# expect: START_SSH_SERVER=false
+# expect: DISABLE_REGISTRATION=true
+# expect: REQUIRE_SIGNIN_VIEW=true
+# expect: packages: ENABLED=true
+# expect: actions: ENABLED=true
+# expect: image: "code.forgejo.org/forgejo/forgejo:15.0.12-rootless"
+# expect: readOnlyRootFilesystem: true
+# expect: claimName: forgejo-data

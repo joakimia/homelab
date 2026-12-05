@@ -1,6 +1,8 @@
-# expect: --storage.tsdb.retention.time=1d
-# expect: --web.enable-otlp-receiver
-# expect: kind: StatefulSet
-prometheus:
-  server:
-    retention: 1d
+# expect: retention: "1d"
+# expect: enableOTLPReceiver: true
+# expect: kind: Prometheus
+# expect: name: prometheus-prometheus-scrape-confg
+kube-prometheus-stack:
+  prometheus:
+    prometheusSpec:
+      retention: 1d

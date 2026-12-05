@@ -1,0 +1,17 @@
+# The CPU default: llama.cpp downloads the GGUF model into the claim and serves it on 8080.
+# llama-server takes "--flag value" (it rejects "--flag=value"), so each is two arguments.
+# expect: image: "ghcr.io/ggml-org/llama.cpp:server-v1.1.1"
+# expect: - --hf-repo
+# expect: - "Qwen/Qwen3-8B-GGUF:Q4_K_M"
+# expect: - --alias
+# expect: - "qwen3-8b"
+# expect: - --port
+# expect: - "8080"
+# expect: - --metrics
+# expect: name: LLAMA_CACHE
+# expect: storageClassName: homelab-pvc-storage
+# expect: prometheus.io/scrape: "true"
+# expect: type: ClusterIP
+model:
+  id: Qwen/Qwen3-8B-GGUF:Q4_K_M
+  servedName: qwen3-8b

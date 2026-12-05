@@ -1,0 +1,3 @@
+# expect: /persistence/storageClass
+persistence:
+  storageClass: ""

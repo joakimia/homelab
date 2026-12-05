@@ -14,3 +14,14 @@ output "cert_manager_api_token" {
   value       = cloudflare_account_token.cert_manager.value
   sensitive   = true
 }
+
+output "probe_client_id" {
+  description = "Client ID of the Access service token for automated probes."
+  value       = cloudflare_zero_trust_access_service_token.probe.client_id
+}
+
+output "probe_client_secret" {
+  description = "Client secret of that service token."
+  value       = cloudflare_zero_trust_access_service_token.probe.client_secret
+  sensitive   = true
+}

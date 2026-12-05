@@ -1,0 +1,8 @@
+# expect: homelab-discord-bot.discord.allowedUserIds needs at least one Discord user ID
+homelab-discord-bot:
+  enabled: true
+  image:
+    repository: forgejo.example/homelab/llmcord
+    tag: v1
+  llm:
+    model: qwen3-8b

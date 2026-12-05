@@ -13,11 +13,11 @@ All charts the homelab can use. A cluster profile in `../deployment/<env>/<clust
 | [`pgadmin`](pgadmin/README.md) | `hlab-frontend-apps` | pgAdmin on 5050, `https://pgadmin.homelab.com:8443/`. |
 | [`homelab`](homelab/README.md) | `hlab-frontend-apps`, `hlab-tools` | The homelab's own apps from the base charts: the homepage (`https://homepage.homelab.com:8443/`) and a daily cleanup of old Failed pods and finished Jobs. |
 | [`authelia`](authelia/README.md) | `hlab-platform` | Login portal, `https://auth.homelab.com:8443/` (MicroK8s profile only). |
-| [`prometheus`](prometheus/README.md) | `hlab-observability` | Upstream Prometheus server and kube-state-metrics, node-exporter in `hlab-observability-agents`; 3 days of metrics. |
+| [`prometheus`](prometheus/README.md) | `hlab-observability` | Upstream kube-prometheus-stack: Prometheus, Alertmanager, the operator, kube-state-metrics, node-exporter in `hlab-observability-agents`; upstream and homelab alert rules; 3 days of metrics. |
 | [`grafana-loki`](grafana-loki/README.md) | `hlab-observability` | Upstream Loki, one pod with filesystem storage; 3 days of logs. |
 | [`grafana-tempo`](grafana-tempo/README.md) | `hlab-observability` | Upstream Tempo, single binary; 3 days of traces. |
 | [`grafana-alloy`](grafana-alloy/README.md) | `hlab-observability` | Upstream Alloy: pod logs and Kubernetes events to Loki, OTLP to Prometheus, Loki, and Tempo. |
-| [`grafana`](grafana/README.md) | `hlab-observability` | Upstream Grafana, `https://grafana.homelab.com:8443/`, with the three data sources and the Homelab dashboards (nodes, workloads, logs and events). |
+| [`grafana`](grafana/README.md) | `hlab-observability` | Upstream Grafana, `https://grafana.homelab.com:8443/`, with Prometheus, Alertmanager, Loki, and Tempo as data sources and the Homelab dashboards (nodes, workloads, logs and events). |
 
 The [RKE2 development profile](../deployment/dev/homelab-rke2-cluster-dev/README.md) is deployed on Proxmox and adds:
 
@@ -27,12 +27,17 @@ The [RKE2 development profile](../deployment/dev/homelab-rke2-cluster-dev/README
 | [`longhorn`](longhorn/README.md) | `hlab-storage` | Upstream Longhorn, opt-in `longhorn` StorageClass with two replicas. |
 | [`authentik`](authentik/README.md) | `hlab-platform` | Upstream authentik identity provider on the in-cluster PostgreSQL, `https://authentik.joakimia.dev/`. |
 | [`cloudflared`](cloudflared/README.md) | `hlab-networking` | Cloudflare Tunnel connector: `*.joakimia.dev` from Cloudflare to Traefik. |
+| [`forgejo`](forgejo/README.md) | `hlab-devtools` | Upstream Forgejo: private Git, packages, and container registry at `https://git.joakimia.dev/` (own login, no Access), on the in-cluster PostgreSQL. |
+| [`forgejo-runner`](forgejo-runner/README.md) | `hlab-ci-runners` | Forgejo Actions runner with a Docker-in-Docker sidecar (privileged namespace). |
 | [`argo-cd`](argo-cd/README.md) | `hlab-gitops` | Upstream Argo CD 3.6, `https://argocd.joakimia.dev/` behind Access. |
 | [`argo-cd-apps`](argo-cd-apps/README.md) | `hlab-gitops` | ApplicationSet: one Application per release in the profile's `deploy-set.json`, synced from `main`. |
 
-In this profile, `cert-issuers` also adds the `letsencrypt` and `letsencrypt-staging` ClusterIssuers (DNS-01 through Cloudflare), and every Ingress uses `letsencrypt` with a `*.joakimia.dev` host.
+In this profile, `cert-issuers` also adds the `letsencrypt` and `letsencrypt-staging` ClusterIssuers (DNS-01 through Cloudflare), and every Ingress uses `letsencrypt` with a `*.joakimia.dev` host. Alertmanager (`prometheus` chart) sends critical alerts and a heartbeat to the Cloudflare monitor Worker, which sends the emails.
 
-The UTM and Proxmox profiles deploy the charts listed above. The other directories are scaffolds and are not deployed.
+The UTM and Proxmox profiles deploy the charts listed above. The other directories are not deployed:
+
+- **Local LLM (work in progress, waiting for hardware):** [`homelab-llm`](homelab-llm/README.md) (OpenAI-compatible inference server: llama.cpp on CPU, vLLM on a GPU; renders and is tested) and the `homelab-discord-bot` entry in the `homelab` chart (off by default). [`homelab-ai-agent`](homelab-ai-agent/README.md) is a scaffold. Design: [docs/architecture-overview/local-llm](../../docs/architecture-overview/local-llm/README.md).
+- The rest are scaffolds.
 
 ## Base charts
 
@@ -43,6 +48,7 @@ Small generic charts that the `homelab` chart includes as local dependencies, ea
 | [`homelab-static-web-app`](homelab-static-web-app/README.md) | Caddy serving files from the values, with Service and Ingress. |
 | [`homelab-cron-job`](homelab-cron-job/README.md) | CronJob running a shell script, with optional cluster-wide RBAC. |
 | [`homelab-shared-pvc`](homelab-shared-pvc/README.md) | PersistentVolumeClaim kept on uninstall, for files several workloads share. |
+| [`homelab-background-worker-app`](homelab-background-worker-app/README.md) | A long-running worker without Service or Ingress (the Discord bot). |
 | [`homelab-job`](homelab-job/README.md) | Scaffold: a one-off Job. |
 
 ## How a chart is laid out

@@ -1,0 +1,4 @@
+# expect: /runner/labels/0
+runner:
+  labels:
+    - node:22-bookworm

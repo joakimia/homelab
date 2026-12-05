@@ -1,0 +1,136 @@
+# Privileged namespace: the Docker-in-Docker sidecar needs privileged: true.
+namespace: hlab-ci-runners
+
+name: forgejo-runner
+
+image:
+  repository: code.forgejo.org/forgejo/runner
+  tag: 13.3.0
+  pullPolicy: IfNotPresent
+
+# Each replica registers as its own runner (named after its pod) with the same token.
+replicaCount: 1
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# The runner container; the image's user is 1000.
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+# fsGroup makes the data claim writable for uid 1000.
+podSecurityContext:
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+
+# The runner has no HTTP endpoint. The registration file exists once it is registered; a dead
+# daemon ends the container anyway.
+probes:
+  startup:
+    exec:
+      command: [test, -s, /data/.runner]
+    initialDelaySeconds: 0
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 60
+  readiness:
+    exec:
+      command: [test, -s, /data/.runner]
+    initialDelaySeconds: 0
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  liveness:
+    exec:
+      command: [test, -s, /data/.runner]
+    initialDelaySeconds: 0
+    periodSeconds: 30
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+# Rendered into the runner's config.yml (a ConfigMap). Labels map runs-on names to job images;
+# they override the ones stored at registration, so changing them needs no new registration.
+runner:
+  capacity: 1
+  timeout: 3h
+  labels:
+    - docker:docker://node:22-bookworm
+    - ubuntu-latest:docker://node:22-bookworm
+
+# The registration file (.runner) and the action cache, one claim per replica.
+persistence:
+  storageClass: homelab-pvc-storage
+  size: 2Gi
+
+# Docker daemon for the job containers, reachable only with the TLS client certificate it
+# generates into a shared emptyDir. Images and build layers live in an emptyDir and are gone
+# after a restart.
+dind:
+  image:
+    repository: docker
+    tag: 29.10.1-dind
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 4Gi
+  securityContext:
+    privileged: true
+  storage:
+    sizeLimit: 20Gi
+  probes:
+    startup:
+      exec:
+        command: [docker, info]
+      initialDelaySeconds: 0
+      periodSeconds: 5
+      timeoutSeconds: 5
+      failureThreshold: 24
+    readiness:
+      exec:
+        command: [docker, info]
+      initialDelaySeconds: 0
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    liveness:
+      exec:
+        command: [docker, info]
+      initialDelaySeconds: 0
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 3
+
+# Used by the register init container and the runner.
+defaultEnv:
+  # The in-cluster Forgejo Service: job logs and artifacts never cross the Cloudflare Tunnel.
+  FORGEJO_INSTANCE_URL: http://forgejo-http.hlab-devtools.svc.cluster.local:3000
+  DOCKER_HOST: tcp://localhost:2376
+  DOCKER_TLS_VERIFY: 1
+  DOCKER_CERT_PATH: /certs/client
+
+env: {} # Override defaultEnv or add additional environment variables as needed
+
+defaultSecrets:
+  # Registration token from Forgejo (Site administration > Actions > Runners), created by
+  # scripts/install.sh. Used once per replica; the .runner file holds the runner's own token.
+  registration:
+    name: forgejo-runner-registration
+    env:
+      FORGEJO_RUNNER_TOKEN: token
+
+secrets: {} # Override defaultSecrets or add additional secrets as needed

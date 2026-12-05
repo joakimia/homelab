@@ -4,7 +4,8 @@
   "required": [
     "host",
     "ingress",
-    "prometheus"
+    "notifications",
+    "kube-prometheus-stack"
   ],
   "properties": {
     "host": {
@@ -80,10 +81,69 @@
       },
       "additionalProperties": false
     },
-    "prometheus": {
+    "global": {
+      "type": "object"
+    },
+    "notifications": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "url",
+        "severities",
+        "heartbeatInterval",
+        "tokenSecret"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^(https://.+)?$",
+          "description": "The homelab-monitor Worker, for example https://monitor.joakimia.dev."
+        },
+        "severities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "warning",
+              "info"
+            ]
+          }
+        },
+        "heartbeatInterval": {
+          "type": "string",
+          "pattern": "^[0-9]+[smh]$"
+        },
+        "tokenSecret": {
+          "type": "object",
+          "required": [
+            "name",
+            "key"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "kube-prometheus-stack": {
       "type": "object",
       "required": [
         "fullnameOverride",
+        "alertmanager",
         "prometheus-node-exporter"
       ],
       "properties": {
@@ -91,45 +151,54 @@
           "type": "string",
           "minLength": 1
         },
+        "alertmanager": {
+          "type": "object",
+          "required": [
+            "alertmanagerSpec"
+          ],
+          "properties": {
+            "alertmanagerSpec": {
+              "type": "object",
+              "required": [
+                "useExistingSecret",
+                "configSecret"
+              ],
+              "properties": {
+                "useExistingSecret": {
+                  "const": true,
+                  "description": "templates/secret.yaml renders the Alertmanager configuration."
+                },
+                "configSecret": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "secrets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
         "prometheus-node-exporter": {
           "type": "object",
           "required": [
-            "enabled"
+            "namespaceOverride"
           ],
           "properties": {
-            "enabled": {
-              "type": "boolean"
-            },
             "namespaceOverride": {
-              "type": "string"
-            }
-          },
-          "if": {
-            "properties": {
-              "enabled": {
-                "const": true
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "namespaceOverride"
-            ],
-            "properties": {
-              "namespaceOverride": {
-                "minLength": 1,
-                "not": {
-                  "const": "hlab-observability"
-                },
-                "description": "node-exporter needs host namespaces and hostPath: run it in a privileged namespace, not the baseline hlab-observability."
-              }
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "const": "hlab-observability"
+              },
+              "description": "node-exporter needs host namespaces and hostPath: run it in a privileged namespace, not the baseline hlab-observability."
             }
           }
         }
       }
-    },
-    "global": {
-      "type": "object"
     }
   },
   "additionalProperties": false

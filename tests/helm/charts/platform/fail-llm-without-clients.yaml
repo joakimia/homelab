@@ -1,0 +1,6 @@
+# expect: namespaces.ai needs namespaces.backgroundWorkers or namespaces.observability enabled
+namespaces:
+  ai:
+    enabled: true
+  observability:
+    enabled: false

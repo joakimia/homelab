@@ -1,0 +1,3 @@
+# expect: value: "https://git.example.dev"
+env:
+  FORGEJO_INSTANCE_URL: https://git.example.dev

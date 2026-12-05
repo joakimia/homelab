@@ -58,20 +58,58 @@ homelab-external-api:
   namespace: hlab-backend-api-apps
   name: homelab-external-api
 
-homelab-background-worker:
+# Discord front end for the local LLM: llmcord (https://github.com/jakobdylanc/llmcord) as a
+# homelab-background-worker-app. Work in progress: off until homelab-llm runs. llmcord publishes
+# no image; build one from its Dockerfile into the private Forgejo registry and set image.
+# It connects out to Discord's gateway, so it needs no Service or Ingress.
+homelab-discord-bot:
   enabled: false
   namespace: hlab-backend-background-worker-apps
-  name: homelab-background-worker
-
-homelab-llm:
-  enabled: false
-  namespace: hlab-backend-background-worker-apps
-  name: homelab-llm
-
-homelab-ai-agent:
-  enabled: false
-  namespace: hlab-backend-background-worker-apps
-  name: homelab-ai-agent
+  name: discord-bot
+  image:
+    repository: ""  # required when enabled
+    tag: ""  # required when enabled
+  resources:
+    requests:
+      cpu: 20m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+  # Run llmcord with config.yaml from the mounted folder, so changes apply without a restart.
+  command: [python, /app/llmcord.py]
+  workingDir: /config
+  # Created by templates/configmap.yaml from config/discord-bot.yaml.
+  config:
+    configMap: discord-bot-config
+    mountPath: /config
+  defaultEnv:
+    HOME: /tmp
+    # Python writes no .pyc files on the read-only root.
+    PYTHONDONTWRITEBYTECODE: 1
+  # Created by scripts/install.sh from $DISCORD_BOT_TOKEN or a prompt, only when enabled.
+  defaultSecrets:
+    discord:
+      name: discord-bot
+      env:
+        DISCORD_BOT_TOKEN: token
+  # Read by config/discord-bot.yaml, not by the base chart.
+  discord:
+    # Discord user IDs allowed to use the bot, quoted ("123..."); at least one when enabled.
+    allowedUserIds: []
+    # Users who may switch models with /model.
+    adminUserIds: []
+    # Limit the bot to these channels (DMs are not affected); empty allows every channel.
+    allowedChannelIds: []
+    statusMessage: Local LLM in the homelab
+  llm:
+    # OpenAI-compatible endpoint of the homelab-llm chart.
+    baseUrl: http://homelab-llm.hlab-ai.svc.cluster.local:8080/v1
+    # Must match the model name homelab-llm serves (model.servedName, or model.id).
+    model: ""  # required when enabled
+    systemPrompt: |
+      You are a helpful assistant running on a home Kubernetes cluster.
+      Today's date is {date}. The current time is {time}.
+      User messages are prefixed with their Discord ID as <@ID>. Use this format to mention users.
 
 # Deletes Kubernetes leftovers (scripts/periodic-cleanup.sh) older than RETENTION_DAYS in the
 # homelab namespaces (those with the platform chart's tier label). CronJobs keep their own

@@ -1,17 +1,17 @@
 apiVersion: v2
 name: prometheus
-description: Prometheus server (upstream prometheus-community chart as a pinned dependency), metrics for the homelab without the operator.
+description: Prometheus, Alertmanager, and the Prometheus Operator (upstream kube-prometheus-stack as a pinned dependency), with the homelab's alert rules and notifications.
 
 type: application
 
-version: 0.1.0
+version: 0.2.0
 
-appVersion: 3.15.0
+appVersion: v0.95.2
 
 # The upstream chart is pulled from its OCI registry by scripts/install.sh (helm dependency build,
-# pinned by Chart.lock). It is the standalone server with plain scrape configs, so there are no
-# CRDs to split into a second chart.
+# pinned by Chart.lock). Its CRDs come from its crds/ folder; scripts/install.sh also applies them
+# on upgrades, which Helm skips.
 dependencies:
-  - name: prometheus
-    version: 29.37.0
+  - name: kube-prometheus-stack
+    version: 94.5.0
     repository: oci://ghcr.io/prometheus-community/charts

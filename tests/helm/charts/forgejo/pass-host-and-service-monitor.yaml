@@ -1,0 +1,14 @@
+# A profile host with its root URL, and the optional ServiceMonitor.
+# expect: host: "git.example.dev"
+# expect: ROOT_URL=https://git.example.dev/
+# expect: kind: ServiceMonitor
+host: git.example.dev
+forgejo:
+  gitea:
+    metrics:
+      serviceMonitor:
+        enabled: true
+    config:
+      server:
+        DOMAIN: git.example.dev
+        ROOT_URL: https://git.example.dev/

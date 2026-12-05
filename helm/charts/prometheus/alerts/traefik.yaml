@@ -1,0 +1,18 @@
+- name: homelab-traefik
+  rules:
+    - alert: TraefikHighErrorRate
+      expr: |
+        sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+          / sum by (service) (rate(traefik_service_requests_total[5m])) > 0.05
+      for: 10m
+      labels:
+        severity: warning
+      annotations:
+        summary: 'Over 5% of requests to {{ $labels.service }} fail with 5xx'
+    - alert: TraefikCertificateExpiring
+      expr: min by (cn) ((traefik_tls_certs_not_after - time()) / 86400) < 14
+      for: 1h
+      labels:
+        severity: warning
+      annotations:
+        summary: 'The certificate for {{ $labels.cn }} expires in less than 14 days (cert-manager renews at 30)'

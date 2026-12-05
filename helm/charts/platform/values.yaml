@@ -78,6 +78,27 @@ namespaces:
     purpose: gitops
     podSecurityEnforce: baseline
     enabled: false
+  # Forgejo (private Git, packages, container registry). Ingress is policed; egress stays open
+  # for mirrors and webhooks.
+  devtools:
+    name: hlab-devtools
+    purpose: devtools
+    podSecurityEnforce: baseline
+    enabled: false
+  # Forgejo Actions runners with a Docker-in-Docker sidecar, which needs privileged. No
+  # NetworkPolicies: jobs pull images and actions from the internet.
+  ciRunners:
+    name: hlab-ci-runners
+    purpose: ci-runners
+    podSecurityEnforce: privileged
+    enabled: false
+  # Local LLM inference (homelab-llm chart; work in progress, waiting for hardware). Only the
+  # Discord bot, agents, and Prometheus may connect.
+  ai:
+    name: hlab-ai
+    purpose: ai
+    podSecurityEnforce: baseline
+    enabled: false
 
 networkPolicies:
   enabled: true
@@ -109,14 +130,30 @@ networkPolicies:
   authentik:
     podSelector:
       app.kubernetes.io/name: authentik
+  # Forgejo (hlab-devtools): Traefik, the runners, and Prometheus in; PostgreSQL out.
+  forgejo:
+    podSelector:
+      app.kubernetes.io/name: forgejo
+  forgejoRunner:
+    podSelector:
+      app.kubernetes.io/name: forgejo-runner
+  # homelab-llm (hlab-ai) and its client, the homelab chart's Discord bot (background workers).
+  llm:
+    podSelector:
+      app.kubernetes.io/name: homelab-llm
+  discordBot:
+    podSelector:
+      app.kubernetes.io/name: discord-bot
   grafana:
     podSelector:
       app.kubernetes.io/name: grafana
-  # The Prometheus server, not kube-state-metrics.
+  # The Prometheus server (run by the Prometheus Operator), not kube-state-metrics.
   prometheus:
     podSelector:
       app.kubernetes.io/name: prometheus
-      app.kubernetes.io/component: server
+  alertmanager:
+    podSelector:
+      app.kubernetes.io/name: alertmanager
   loki:
     podSelector:
       app.kubernetes.io/name: loki

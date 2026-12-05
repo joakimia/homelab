@@ -1,0 +1,7 @@
+# expect: notifications.url is required when notifications.enabled is true
+notifications:
+  enabled: true
+kube-prometheus-stack:
+  alertmanager:
+    alertmanagerSpec:
+      secrets: [alertmanager-webhook]

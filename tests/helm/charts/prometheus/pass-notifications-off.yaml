@@ -1,0 +1,4 @@
+# Without notifications every alert, including the Watchdog heartbeat, goes to the null receiver.
+# expect: configSecret: alertmanager-homelab
+# expect: - name: "null"
+# expect: receiver: "null"

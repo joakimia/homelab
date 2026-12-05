@@ -1,0 +1,7 @@
+# expect: /defaultEnv': missing property 'HOME'
+name: worker
+image:
+  repository: example/worker
+  tag: v1
+defaultEnv:
+  HOME: null

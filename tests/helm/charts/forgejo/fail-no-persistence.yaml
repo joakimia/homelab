@@ -1,0 +1,4 @@
+# expect: /forgejo/persistence/enabled
+forgejo:
+  persistence:
+    enabled: false

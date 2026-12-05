@@ -1,0 +1,4 @@
+# expect: /dind/securityContext/privileged
+dind:
+  securityContext:
+    privileged: false

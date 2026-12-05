@@ -1,0 +1,5 @@
+# expect: traefik.ingress.kubernetes.io/router.middlewares: authelia@file
+# expect: traefik.ingress.kubernetes.io/router.entrypoints: websecure
+ingress:
+  auth:
+    enabled: true

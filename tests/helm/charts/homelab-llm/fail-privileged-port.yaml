@@ -1,0 +1,5 @@
+# expect: /service/port
+service:
+  port: 80
+model:
+  id: Qwen/Qwen3-8B-GGUF:Q4_K_M

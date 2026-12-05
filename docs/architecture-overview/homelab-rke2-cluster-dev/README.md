@@ -37,6 +37,18 @@ PR ─▶ CI (tests/check.sh) ─▶ merge to main ─▶ Argo CD (hlab-gitops) 
 - Bootstrap: the first `deploy.sh` run installs every chart with Helm and creates the Secrets; Argo CD then adopts the releases.
 - A branch can be deployed before merging with `deploy.sh --revision <branch>`; see [devops/argo-cd](../../../devops/argo-cd/README.md).
 - Cloudflare changes go through OpenTofu (`cd.yml`: plan on PR, apply on main).
+- Private repositories live in Forgejo (`git.joakimia.dev`): its runners build them and push images to its registry inside the cluster. Argo CD keeps deploying this public repository.
+
+## Alerting
+
+```text
+Prometheus rules ─▶ Alertmanager ─critical─▶ Worker /alertmanager ─▶ email
+                                 ─Watchdog─▶ Worker /heartbeat
+Worker cron (5 min) ─▶ probes public hosts ─▶ email after 30 minutes down, or no heartbeat for 30 minutes
+```
+
+- The Worker runs at Cloudflare, outside the cluster, so it also notices a dead cluster or home connection.
+- Rules: upstream kubernetes/node rules plus the homelab's `Homelab*Down` rules ([prometheus chart](../../../helm/charts/prometheus/README.md)).
 
 ## Namespaces
 
@@ -46,7 +58,9 @@ PR ─▶ CI (tests/check.sh) ─▶ merge to main ─▶ Argo CD (hlab-gitops) 
 | `hlab-platform` | cert-manager, issuers, Authentik |
 | `hlab-database` | PostgreSQL, PgBouncer |
 | `hlab-frontend-apps` | homepage, pgAdmin |
-| `hlab-observability` (+ `-agents`) | Prometheus, Loki, Tempo, Alloy, Grafana (node-exporter) |
+| `hlab-observability` (+ `-agents`) | Prometheus, Alertmanager, the Prometheus Operator, Loki, Tempo, Alloy, Grafana (node-exporter) |
+| `hlab-devtools` | Forgejo |
+| `hlab-ci-runners` | Forgejo Actions runners (privileged, Docker-in-Docker) |
 | `hlab-storage`, `hlab-filestore` | Longhorn, local-path-provisioner, the shared claim |
 | `hlab-gitops` | Argo CD |
 | `hlab-tools` | the daily cleanup job |

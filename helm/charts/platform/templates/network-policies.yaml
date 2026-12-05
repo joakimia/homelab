@@ -12,6 +12,12 @@
 {{- $postgresSetupSelector := .Values.networkPolicies.postgresSetup.podSelector }}
 {{- $platform := .Values.namespaces.platform }}
 {{- $authentikSelector := .Values.networkPolicies.authentik.podSelector }}
+{{- $devtools := .Values.namespaces.devtools }}
+{{- $ciRunners := .Values.namespaces.ciRunners }}
+{{- $ai := .Values.namespaces.ai }}
+{{- $backgroundWorkers := .Values.namespaces.backgroundWorkers }}
+{{- $forgejoSelector := .Values.networkPolicies.forgejo.podSelector }}
+{{- $forgejoRunnerSelector := .Values.networkPolicies.forgejoRunner.podSelector }}
 {{- $observability := .Values.namespaces.observability }}
 {{- $grafanaSelector := .Values.networkPolicies.grafana.podSelector }}
 {{- $prometheusSelector := .Values.networkPolicies.prometheus.podSelector }}
@@ -236,8 +242,8 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # PgBouncer for apps, the setup Job, and pgAdmin and authentik directly (admin sessions do
-    # not work well through a pooler, and authentik keeps its own connections).
+    # PgBouncer for apps, the setup Job, and pgAdmin, authentik, and Forgejo directly (admin
+    # sessions do not work well through a pooler; authentik and Forgejo keep their own pools).
     - from:
         - podSelector:
             matchLabels:
@@ -258,6 +264,14 @@ spec:
           podSelector:
             matchLabels:
               {{- toYaml $authentikSelector | nindent 14 }}
+        {{- end }}
+        {{- if $devtools.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $devtools.name }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $forgejoSelector | nindent 14 }}
         {{- end }}
       ports:
         - protocol: TCP
@@ -332,6 +346,114 @@ spec:
           port: http
 ---
 {{- end }}
+{{- if $devtools.enabled }}
+{{- if not (or $networking.enabled $ciRunners.enabled $observability.enabled) }}
+{{- fail "namespaces.devtools needs namespaces.networking, ciRunners, or observability enabled: a policy without sources would admit every pod" -}}
+{{- end }}
+{{- /* Ingress only: Forgejo mirrors repositories and sends webhooks to the internet. */}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: {{ $devtools.name }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clients-to-forgejo
+  namespace: {{ $devtools.name }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml $forgejoSelector | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    # Traefik (web, git over HTTPS, registry) and the runners (jobs inside Docker-in-Docker
+    # are NATed behind the runner pod).
+    - from:
+        {{- if $networking.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $networking.name }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $traefikSelector | nindent 14 }}
+        {{- end }}
+        {{- if $ciRunners.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $ciRunners.name }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $forgejoRunnerSelector | nindent 14 }}
+        {{- end }}
+        {{- if $observability.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $observability.name }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $prometheusSelector | nindent 14 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: http
+---
+{{- end }}
+{{- if $ai.enabled }}
+{{- if not (or $backgroundWorkers.enabled $observability.enabled) }}
+{{- fail "namespaces.ai needs namespaces.backgroundWorkers or namespaces.observability enabled: a policy without sources would admit every pod" -}}
+{{- end }}
+{{- /* Ingress only: the inference server downloads models from the internet. */}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: {{ $ai.name }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-clients-to-llm
+  namespace: {{ $ai.name }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml .Values.networkPolicies.llm.podSelector | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        {{- if $backgroundWorkers.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $backgroundWorkers.name }}
+          podSelector:
+            matchLabels:
+              {{- toYaml .Values.networkPolicies.discordBot.podSelector | nindent 14 }}
+        {{- end }}
+        {{- if $observability.enabled }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $observability.name }}
+          podSelector:
+            matchLabels:
+              {{- toYaml $prometheusSelector | nindent 14 }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: http
+---
+{{- end }}
 {{- if $observability.enabled }}
 {{- /* Ingress only: Prometheus, Alloy, and kube-state-metrics need egress to the API server and kubelets, which NetworkPolicies cannot select reliably. */}}
 apiVersion: networking.k8s.io/v1
@@ -391,6 +513,23 @@ spec:
               {{- toYaml $alloySelector | nindent 14 }}
 ---
 {{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-grafana-to-alertmanager
+  namespace: {{ $observability.name }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml .Values.networkPolicies.alertmanager.podSelector | nindent 6 }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- toYaml $grafanaSelector | nindent 14 }}
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
