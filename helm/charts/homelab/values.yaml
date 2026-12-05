@@ -42,6 +42,9 @@ homelab-frontend:
       title: Traefik dashboard
       url: https://traefik.homelab.com:8443
       enabled: true
+  # Admin UIs outside the cluster, reached over Tailscale rather than Cloudflare. Shown in their
+  # own section with a short how-to: <id>: {title, url, enabled, how: [steps]}.
+  adminLinks: {}
 
 homelab-backend-for-frontend:
   enabled: false

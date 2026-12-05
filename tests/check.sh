@@ -222,11 +222,12 @@ check_charts() {
       fi
       echo "ok $chart with ${profile_dir#"$repo_root"/}"
     done < <(jq -r '.releases[].chart' "$deploy_set")
-    # Every homepage link must reach an Ingress host the same profile installs.
+    # Every homepage service card must reach an Ingress host the same profile installs (admin
+    # links point outside the cluster).
     while IFS= read -r host; do
       grep -qE "^[[:space:]]*- host: \"?$host\"?$" <<<"$rendered" \
         || fail "${profile_dir#"$repo_root"/}: homepage links to $host, but no Ingress in the profile has that host"
-    done < <(sed -nE 's#.*<a href="https://([^:/"]+).*#\1#p' <<<"$rendered" | sort -u)
+    done < <(sed -nE 's#.*<a href="https://([^:/"]+)[^"]*" class="svc".*#\1#p' <<<"$rendered" | sort -u)
   done < <(repo_files 'deploy-set.json')
 }
 

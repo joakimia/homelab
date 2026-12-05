@@ -128,6 +128,13 @@
     .layer small.planned { color: var(--l5); }
     .empty { padding: 20px; color: var(--muted); }
 
+    /* Admin (Tailscale only) */
+    .admin { display: grid; gap: 14px; }
+    .admin-item { padding: 18px 20px; border-left: 4px solid var(--l5); }
+    .admin-item h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 6px; font-size: 17px; }
+    .admin-item ol { margin: 12px 0 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
+    .tag { padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; }
+
     /* Request path */
     .flow { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
     .flow::before { content: ""; position: absolute; top: 46px; left: 8%; right: 8%; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 16px); opacity: .6; animation: march 1.2s linear infinite; }
@@ -302,6 +309,35 @@
         <p class="card empty">No services are linked yet.</p>
         {{- end }}
       </section>
+
+      {{- $admin := list }}
+      {{- range $id, $link := ($page.adminLinks | default dict) }}
+      {{- if $link.enabled }}
+      {{- $admin = append $admin (merge (dict "id" $id) $link) }}
+      {{- end }}
+      {{- end }}
+      {{- if $admin }}
+      <section id="admin" aria-labelledby="admin-title">
+        <p class="kicker">Admin</p>
+        <h2 id="admin-title">For the owner</h2>
+        <p class="intro">These run outside Kubernetes and are not published through Cloudflare. They only answer over Tailscale, so the links below do nothing elsewhere.</p>
+        <div class="admin">
+          {{- range $admin }}
+          <div class="card admin-item">
+            <h3>{{ .title }} <span class="tag">Tailscale only</span></h3>
+            <a class="btn admin-link" href="{{ .url }}" data-id="{{ .id }}">Open {{ .title }}</a>
+            {{- if .how }}
+            <ol>
+              {{- range .how }}
+              <li>{{ . }}</li>
+              {{- end }}
+            </ol>
+            {{- end }}
+          </div>
+          {{- end }}
+        </div>
+      </section>
+      {{- end }}
 
       <section id="path" aria-labelledby="path-title">
         <p class="kicker">Request path</p>

@@ -1,0 +1,17 @@
+# Admin links get their own section with the how-to steps; disabled ones are left out.
+# expect: <section id="admin" aria-labelledby="admin-title">
+# expect: <a class="btn admin-link" href="https://pve.example.ts.net:8006" data-id="proxmox">Open Proxmox VE</a>
+# expect: <li>Connect to the tailnet.</li>
+# expect: <span class="tag">Tailscale only</span>
+homelab-frontend:
+  adminLinks:
+    proxmox:
+      title: Proxmox VE
+      url: https://pve.example.ts.net:8006
+      enabled: true
+      how:
+        - Connect to the tailnet.
+    hidden:
+      title: Hidden
+      url: https://hidden.example.ts.net
+      enabled: false
